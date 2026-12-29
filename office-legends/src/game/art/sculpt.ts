@@ -4,7 +4,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 /** Light falls from the upper left on everything in the game. */
 const LIGHT = [-0.48, -0.66, 0.58];
 
-const hexRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const hexRgb = (s: string, h = s.length === 4 ? `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}` : s): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const cache = new Map<string, [number, number, number]>();
 const rgb = (h: string) => cache.get(h) ?? (cache.set(h, hexRgb(h)), cache.get(h)!);
 
