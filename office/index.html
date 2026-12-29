@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="mn"><head><meta charset="utf-8"><title>Оффис Мафи</title>
+<meta name="description" content="Нэг утсаар 4–16 хүн тоглох Оффис Мафи. Луйварчдыг аудитаар илрүүлээрэй.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b2036">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Оффис Мафи">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Rubik:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b2036;--ink:#eaf3f8;--soft:#a9c3d3;--panel:#143350;--line:#3d6685;--hot:#ffc145;--onhot:#1b1503;--sky1:#050f1e;--sky2:#1d5673;--far:#123c57;--near:#061526;--win:#ffd98a;--orb:#f3f0dc}
+:root.day{color-scheme:light;--bg:#dcebf0;--ink:#0b2036;--soft:#3b5a6d;--panel:#f6fbfc;--line:#6f97a8;--hot:#0c5d78;--onhot:#f4fbfd;--sky1:#79b9d0;--sky2:#e6f1ea;--far:#8ab4c2;--near:#17415a;--win:#f7e3a8;--orb:#fff6d8}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+#scene{display:block;width:100%;height:clamp(190px,36vh,340px)}
+.short #scene{height:120px}
+main{max-width:660px;margin:auto;padding:22px 16px 48px}
+h1{font:400 clamp(34px,8vw,50px)/1.05 "Yeseva One",Georgia,serif;margin:0 0 10px;outline:0;overflow-wrap:anywhere}
+h2{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 14px;max-width:60ch}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:10px;border:2px solid var(--line);background:var(--panel);padding:8px 14px}
+button{cursor:pointer}
+input::placeholder{color:var(--soft)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1:focus-visible{outline:0}
+.go{display:block;width:100%;min-height:56px;margin-top:18px;background:var(--hot);border-color:var(--hot);color:var(--onhot);font-weight:600;font-size:19px}
+.go:disabled{background:var(--panel);border-color:var(--line);color:var(--soft);cursor:default}
+.alt{background:var(--panel);border-color:var(--line);color:var(--ink);margin-top:10px}
+.plain{background:none;border:0;text-decoration:underline;text-underline-offset:3px;padding:8px 4px}
+form{display:flex;gap:8px}form input{flex:1}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin:14px 0}
+.seat{display:block;width:100%;text-align:center;padding:10px 4px 8px;background:none;border:2px solid transparent;border-radius:14px;line-height:1.25;overflow-wrap:anywhere}
+button.seat{background:var(--panel);border-color:var(--line)}
+.seat svg{display:block;width:68px;margin:0 auto 6px}
+.seat[aria-pressed=true]{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+.seat small,.err{display:block;font-size:14px;color:var(--soft)}
+.out svg{opacity:.45}.out b{text-decoration:line-through}
+.empty{border:2px dashed var(--line);min-height:112px;display:grid;place-items:center;color:var(--soft)}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.opt input{width:26px;min-height:26px;accent-color:var(--hot)}
+.step{display:flex;align-items:center;gap:12px}.step button{width:46px;padding:0}
+.big{width:min(230px,60vw);display:block;margin:6px auto 16px}
+.mid{text-align:center}.mid p{margin-inline:auto}
+.clock{font:400 clamp(76px,22vw,120px)/1 "Yeseva One",Georgia,serif;font-variant-numeric:tabular-nums;text-align:center;margin:8px 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+li{margin-bottom:6px}ul,ol{padding-left:22px}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+footer{margin-top:26px;text-align:center}
+</style></head><body>
+<svg id="scene" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<main id="app"></main>
+<script>{
+const $=q=>document.querySelector(q),app=$('#app'),KEY='office-mafia-1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ROLES={
+ mafia:{n:'Луйварчин',d:'Илүү цаг бүрт луйварчид хамтдаа нэг л хүнийг багаас хасна. Хурал дээр гэм зэмгүй дүр эсгээрэй.',ask:'Энэ удаа хэнийг хасах вэ?'},
+ doctor:{n:'Зээлжих зэрэглэлийн шинжээч',d:'Илүү цаг бүрт нэг хүнд «AAA» зэрэглэл өгч хамгаалаарай. Өөртөө ч өгч болно. Эхний удаа хоёр хүнд өгөх эрхтэй. Нэг хүнд хоёр удаа дараалан өгч болохгүй.',ask:'Энэ удаа хэнд «AAA» зэрэглэл өгөх вэ?'},
+ detective:{n:'Аудитор',d:'Илүү цаг бүрт аудиторууд хамтдаа нэг л хүнийг шалгана. Хариу нь «Луйварчин» эсвэл «Цэвэр» гэж гарна.',ask:'Энэ удаа хэнийг шалгах вэ?'},
+ claw:{n:'Дотоод хамсаатан',d:'Та луйварчдын талд тоглоно, гэхдээ тэд таныг мэдэхгүй. Аудитор шалгавал та Цэвэр гэж гарна. Танд илүү цагийн чадвар байхгүй. Хурал дээр бусдыг ятгаж, луйварчдыг баригдахаас хамгаалаарай.',ask:'Та хэнийг сэжиглэж байгаа дүр үзүүлэх вэ? Энэ сонголт нөлөөгүй, харин дүрийг тань нууцлахад тусална.'},
+ stay:{n:'Яаралтай харилцагч',d:'Та луйварчдын талд тоглоно, гэхдээ тэд таныг мэдэхгүй. Аудитор шалгавал та Цэвэр гэж гарна. Илүү цаг бүрт нэг хүнд яаралтай ажил өгөөрэй. Тэр хүн дараагийн хурал дээр ярих эрхгүй, харин санал өгч болно. Нэг хүнийг хоёр удаа дараалан сонгож болохгүй.',ask:'Энэ удаа хэнд яаралтай ажил өгөх вэ?'},
+ lawyer:{n:'Татварын зөвлөх',d:'Та багийн талд тоглоно. Хурал бүрт, хамгийн олон санал авсан хүн өөрийгөө хамгаалсны дараа та хуулийн хөнгөлөлт олж, түүнийг аварч чадна. Ингэхийн тулд та өөрийгөө илчилнэ.',ask:'Та хэнийг сэжиглэж байна вэ? Энэ сонголт нөлөөгүй, харин дүрийг тань нууцлахад тусална.'},
+ villager:{n:'Академийн суралцагч',d:'Танд одоогоор чадвар байхгүй. Сонсож, маргаж, саналаараа луйварчдыг илрүүлээрэй. Аудитор хасагдвал нэг суралцагч нууцаар төгсөж, оронд нь аудитор болно. Тэр нь та байж магадгүй!',ask:'Та хэнийг сэжиглэж байна вэ? Энэ сонголт нөлөөгүй, харин хэн чадвартайг нууцлахад тусална.'}};
+const fresh=()=>({p:[],mafia:0,doctor:true,detective:true,lawyer:true,claw:true,stay:true,mins:3,reveal:true,scr:'setup'});
+let S=fresh(),pick=null,quit=false,err='',tick;
+
+// ---------- art ----------
+const SK=['#f3c6a5','#8d5338','#d99a72','#5f3526','#f7d6bd','#b9764f'],CO=['#d8433b','#2f7f86','#e39a3b','#7b4a8c','#4f7a4a','#c9627e','#35609a'],HR=['#2b1512','#7a3a1e','#d9a14e','#4a4348','#a8432a'];
+function face(i,o={}){
+ const sk=SK[i%6],co=o.coat||CO[i*3%7],hr=HR[i*2%5],h=o.hat??[7,4,8,9,7,4][i%6],dk='#2a0810';
+ const hats=[
+ `<path d="M27 39Q28 14 40 15 50 21 60 15 72 14 73 39Z" fill="${co}"/><path d="M27 33h46v7H27z" fill="${dk}"/><path d="M13 40Q50 31 87 40 50 50 13 40Z" fill="${co}"/>`,
+ `<path d="M26 38Q24 19 50 18 78 19 75 37Z" fill="${co}"/><path d="M50 34Q80 33 84 42 66 39 50 41Z" fill="${dk}"/>`,
+ `<path d="M25 50Q20 16 50 16 80 16 75 50 72 39 50 38 28 39 25 50Z" fill="${co}"/><circle cx="70" cy="34" r="6" fill="${dk}"/>`,
+ `<path d="M29 37Q29 13 50 13 71 13 71 37Z" fill="${dk}"/><path d="M19 35Q50 45 81 35 78 43 50 44 22 43 19 35Z" fill="${dk}"/>`,
+ `<circle cx="50" cy="15" r="10" fill="${hr}"/><path d="M26 50Q22 20 50 20 78 20 74 50 72 34 54 33 34 34 26 50Z" fill="${hr}"/>`,
+ `<path d="M27 38Q14 20 46 17 82 14 78 30 72 38 27 38Z" fill="${co}"/><path d="M48 18l3-7" stroke="${co}" stroke-width="4"/>`,
+ `<path d="M27 40V27h46v13Q50 32 27 40Z" fill="${dk}"/><path d="M50 8L92 23 50 37 8 23Z" fill="#17415a" stroke="${dk}" stroke-width="2"/><path d="M50 23L82 27V44" fill="none" stroke="#ffc145" stroke-width="2.5"/><circle cx="82" cy="46" r="4" fill="#ffc145"/>`,
+ `<path d="M26 42Q22 17 50 17 78 17 74 42 70 31 50 31 30 31 26 42Z" fill="${hr}"/>`,
+ `<path d="M26 44Q20 20 44 16 80 12 74 44 71 33 40 27 30 34 26 44Z" fill="${hr}"/>`,
+ `<path d="M22 70Q18 16 50 16 82 16 78 70 70 66 72 40 60 36 44 28 32 34 28 42 30 66 22 70Z" fill="${hr}"/>`];
+ return `<svg viewBox="0 0 100 100" aria-hidden="true" class="${o.c||''}"><clipPath id="k${i}${o.c||''}"><circle cx="50" cy="50" r="49"/></clipPath><g clip-path="url(#k${i}${o.c||''})"><path d="M0 0h100v100H0z" fill="${o.bg||['#8cc3d6','#f4dc9c','#a7cfc0','#c9d8e6'][i%4]}"/>
+ <path d="M8 104Q10 76 40 72h20Q90 76 92 104Z" fill="${co}"/><path d="M60 72Q90 76 92 104H66Z" fill="#0003"/><path d="M40 70l10 16 10-16v-8H40z" fill="#fff1e2"/><path d="M46 82h8l3 20H43z" fill="${dk}"/><path d="M41 58h18v12q-9 9-18 0z" fill="${sk}"/>
+ <path d="M27 40Q27 72 50 72 73 72 73 40 70 26 50 26 30 26 27 40Z" fill="${sk}"/><path d="M60 27Q73 30 73 40 73 72 50 72 66 62 60 27Z" fill="#5a102022"/>
+ <path d="M26 36h6v16q-6-4-6-16zM74 36h-6v16q6-4 6-16z" fill="${hr}"/>${hats[h]}
+ ${o.shade?'<path d="M27 41Q50 50 73 41V52Q50 58 27 52Z" fill="#2a0810b0"/><circle cx="41" cy="50" r="2" fill="#ffd9ae"/><circle cx="59" cy="50" r="2" fill="#ffd9ae"/>':`<circle cx="41" cy="51" r="2.6" fill="${dk}"/><circle cx="59" cy="51" r="2.6" fill="${dk}"/>`}
+ <path d="M50 52l-3 7h4" fill="none" stroke="#5a1020" stroke-width="1.6"/>${i%3==1&&!o.nom&&h!==4&&h!==9?`<path d="M38 64Q44 58 50 62 56 58 62 64 50 67 38 64Z" fill="${hr}"/>`:'<path d="M44 65q6 4 12 0" fill="none" stroke="#5a1020" stroke-width="2" stroke-linecap="round"/>'}${o.prop||''}</g></svg>`}
+const portrait=r=>({
+ mafia:()=>face(0,{c:'big',hat:0,coat:'#3b1020',bg:'#c9483f',shade:1}),
+ doctor:()=>face(4,{c:'big',hat:9,coat:'#2f7f86',bg:'#a7cfc0',nom:1,prop:'<rect x="46" y="64" width="38" height="20" rx="4" fill="#fff" stroke="#2a0810" stroke-width="2.4"/><text x="65" y="80" text-anchor="middle" font-size="16" font-weight="700" font-family="Rubik,sans-serif" fill="#0c5d78">AAA</text>'}),
+ detective:()=>face(2,{c:'big',hat:8,coat:'#17415a',bg:'#f4dc9c',prop:'<path d="M70 72l14 20" stroke="#2a0810" stroke-width="6" stroke-linecap="round"/><circle cx="62" cy="60" r="14" fill="#dff3f1aa" stroke="#2a0810" stroke-width="4"/>'}),
+ claw:()=>face(4,{c:'big',hat:7,coat:'#7b4a8c',bg:'#c9d8e6',nom:1,prop:'<path d="M70 50h22q6 0 6 6v10q0 6-6 6H80l-8 8v-8h-2q-5 0-5-6V56q0-6 5-6z" fill="#fff" stroke="#2a0810" stroke-width="2"/><path d="M72 58h19M72 65h13" stroke="#c9483f" stroke-width="2.6" stroke-linecap="round"/>'}),
+ stay:()=>face(0,{c:'big',hat:8,coat:'#c9483f',bg:'#8cc3d6',nom:1,prop:'<rect x="66" y="42" width="15" height="30" rx="3" fill="#0b2036" transform="rotate(12 73 57)"/><path d="M85 40q7 7 6 17M90 33q10 10 8 26" fill="none" stroke="#c9483f" stroke-width="3" stroke-linecap="round"/>'}),
+ lawyer:()=>face(3,{c:'big',hat:7,coat:'#35609a',bg:'#f4dc9c',nom:1,prop:'<path d="M72 90V60M58 64h28M58 64l-6 13h12zM86 64l-6 13h12zM65 91h14" fill="#ffd36a" stroke="#2a0810" stroke-width="2.4" stroke-linejoin="round"/>'}),
+ villager:()=>face(1,{c:'big',hat:6,coat:'#5b7f54',bg:'#8cc3d6',nom:1})})[r]();
+{const w=(x,y,n,m,a,b)=>{let s='';for(let r=0;r<m;r++)for(let c=0;c<n;c++)if((r*5+c*3+x)%4)s+=`<path d="M${x+c*a} ${y+r*b}h12v19h-12z" fill="var(--win)"/>`;return s};
+ const man=(x,k)=>`<g transform="translate(${x} 372) scale(${k})"><path d="M-14 0L14 0 130 34 60 34Z" fill="#12020855"/><path d="M-24-112Q0-128 24-112L30-34 18-34 16 0H3L0-40-3 0H-16L-18-34-30-34Z" fill="#0a1420"/><path d="M-13-134Q-13-116 0-114 13-116 13-134Z" fill="#c98062"/><path d="M-15-128Q-17-150 0-150 17-150 15-128 11-139 0-139-11-139-15-128Z" fill="#0a1420"/><path d="M24-46h32v24H24zM34-46v-7h12v7" fill="#0a1b2c" stroke="#ffc145" stroke-width="2"/><path d="M-4-116L0-92 4-116Z" fill="var(--hot)"/></g>`;
+ $('#scene').innerHTML=`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient><linearGradient id="beam" x2="0" y2="1"><stop stop-color="#ffd9ae" stop-opacity=".6"/><stop offset="1" stop-color="#ffd9ae" stop-opacity=".08"/></linearGradient></defs><path d="M0 0h1200v400H0z" fill="url(#sky)"/><circle cx="700" cy="130" r="66" fill="var(--orb)"/>
+ <path d="M0 400V210h70v-50h80v70h60V120l35-40 35 40v90h80v-60h90v80h60V110h90v110h70v-70h80v60h60V90l30-30 30 30v130h80v-70h90v50h70v-80h90v280z" fill="var(--far)"/>
+ <path d="M0 400V130h150v40h140v50h110v180zM820 400V200h120v-60h130v-40h130v300z" fill="var(--near)"/>${w(20,155,4,6,32,36)+w(170,195,4,5,30,36)+w(305,245,3,3,31,36)+w(838,225,3,4,34,36)+w(958,165,4,5,29,36)+w(1090,125,4,6,28,36)}
+ <path d="M0 368h1200v32H0z" fill="var(--near)"/><path d="M0 366h1200v5H0z" fill="var(--line)"/><path d="M452 196L400 372H540L488 196Z" fill="url(#beam)"/><path d="M466 372V190h8v182zM448 192l8-24h28l8 24z" fill="#0a1420"/><path d="M455 192h30l-6 12h-18z" fill="#fff0d6"/>${man(560,.95)+man(640,1.12)+man(735,.9)}`}
+
+// ---------- rules ----------
+const alive=()=>S.p.map((_,i)=>i).filter(i=>!S.dead.includes(i));
+const auto=n=>Math.max(1,Math.floor((n+1)/4)),maxM=n=>Math.max(1,Math.ceil(n/2)-1);
+// The whole Mafia side must start smaller than the rest, so the two extra roles only join when they fit.
+const TEAM=['mafia','claw','stay'],ally=i=>TEAM.includes(S.role[i]);
+// Fraudsters know only each other; claw knows every fraudster, stay knows one; nobody knows those two.
+const knows=(i,j)=>is(i,'detective')?is(j,'detective'):is(i,'mafia')?is(j,'mafia'):ally(i)&&is(j,'mafia')&&(is(i,'claw')||!S.boss||S.boss.stay===j);
+const list=x=>x==null?[]:[].concat(x);
+const two=()=>S.scr==='act'&&S.night===1&&is(S.q[S.qi],'doctor');
+const extras=()=>['claw','stay'].filter(r=>S[r]).slice(0,maxM(S.p.length)-1);
+const topM=()=>maxM(S.p.length)-extras().length;
+const mafiaN=()=>S.mafia?Math.min(S.mafia,topM()):Math.max(1,auto(S.p.length)-extras().length);
+const rnd=n=>{const a=new Uint32Array(1),lim=2**32-2**32%n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
+const nm=i=>esc(S.p[i]),is=(i,r)=>S.role[i]===r;
+// One trainee is seated right after the auditors, so there is somebody to graduate even at a small table.
+const townWant=()=>[...Array(S.detective?mafiaN():0).fill('detective'),S.detective&&'villager',S.doctor&&'doctor',S.lawyer&&'lawyer'].filter(Boolean);
+const full=()=>{const l=lineup();return [...l,...Array(S.p.length-l.length).fill('villager')]};
+const lineup=()=>{const t=[...Array(mafiaN()).fill('mafia'),...extras()];return [...t,...townWant().slice(0,S.p.length-t.length)]};
+const tally=l=>Object.keys(ROLES).filter(r=>l.includes(r)).map(r=>`${ROLES[r].n} ${l.filter(x=>x===r).length}`).join(', ');
+const omitted=()=>{const l=lineup();return ['claw','stay',...townWant()].filter(r=>{if(!S[r])return false;const k=l.indexOf(r);if(k<0)return true;l.splice(k,1);return false})};
+function deal(){
+ const n=S.p.length,d=full();
+ for(let i=n-1;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}
+ const ms=d.map((_,i)=>i).filter(i=>d[i]==='mafia'),k=rnd(ms.length);
+ Object.assign(S,{grad:{},promo:false,boss:{stay:ms[k]},by:null,mute:null,stayLast:null,notLaw:null,how:null,role:d,dead:[],night:0,log:[],last:null,win:null,why:null,stayT:null,mode:'deal',q:d.map((_,i)=>i),qi:0,scr:'gate'})}
+// Same seating circle, random starting seat, so the same teammate doesn't always go first.
+const ring=a=>{const k=rnd(a.length);return [...a.slice(k),...a.slice(0,k)]};
+function night(){Object.assign(S,{night:S.night+1,promo:false,mute:null,stayLast:S.stayT,stayT:null,mode:'night',q:ring(alive()),qi:0,kill:null,killBy:null,check:null,save:null,scr:'gate'})}
+function next(){if(++S.qi<S.q.length)S.scr='gate';else if(S.mode==='deal')S.scr='dusk';else dawn()}
+// Every elimination goes through here: a lost auditor is secretly replaced by a random living trainee,
+// who finds out on their own next turn with the phone.
+function fall(i){
+ S.dead.push(i);S.promo=false;
+ const t=is(i,'detective')?alive().filter(j=>is(j,'villager')):[];
+ if(!t.length)return;
+ const j=t[rnd(t.length)];S.role[j]='detective';S.grad[j]=S.night;S.promo=true;return j}
+const graduated=j=>{if(j!=null)S.log.push(`Академийн суралцагч ${S.p[j]} төгсөж, аудитор болсон.`)};
+const promo=()=>S.promo&&S.reveal?'<p><b>Академийн нэг суралцагч нууцаар төгсөж, шинэ аудитор боллоо.</b></p>':'';
+function dawn(){
+ const t=S.kill??S.kills?.at(-1)?.t;
+ S.last=list(S.save);S.victim=S.last.includes(t)?null:t;
+ const j=S.victim===null?null:fall(t);
+ S.log.push(`${S.night}-р илүү цаг: луйварчдын сонгосон хүн – ${S.p[t]}${S.victim===null?', гэвч «AAA» зэрэглэл аварсан':''}.`);graduated(j);
+ S.mute=S.stayT!=null&&!S.dead.includes(S.stayT)?S.stayT:null;S.scr='dawn'}
+function winner(){const a=alive(),m=a.filter(i=>is(i,'mafia')).length;S.why=null;
+ if(!a.some(i=>is(i,'mafia')))return 'town';
+ if(S.role.includes('detective')&&!a.some(i=>is(i,'detective'))){S.why='cop';return 'mafia'}
+ // Only fraudsters count towards half: counting their two helpers would end small games after one death.
+ return m>=a.length-m||a.every(ally)?'mafia':null}
+const hushed=()=>S.mute==null?'':`<p><b>${nm(S.mute)} яаралтай ажилтай тул энэ хурал дээр ярих эрхгүй.</b></p>`;
+const after=f=>{S.win=winner();if(S.win)S.scr='end';else f()};
+function day(){S.scr='day';S.left=S.mins*60e3;S.end=Date.now()+S.left}
+const left=()=>Math.max(0,S.end?S.end-Date.now():S.left);
+
+// ---------- screens ----------
+const clock=()=>`<div class="clock" role="timer" id="clock"></div><div class="row"><button data-a="pause">${S.end?'Түр зогсоох':'Үргэлжлүүлэх'}</button><button data-a="plus">30 секунд нэмэх</button></div><br>`;
+const seen=i=>is(i,'mafia')?'Луйварчин':'Цэвэр';
+const seat=(i,x='',c='')=>`<div class="seat ${c}">${face(i)}<b>${nm(i)}</b>${x}</div>`;
+const choices=l=>`<div class="seats">${l.map(i=>`<button class="seat" data-a="pick" data-i="${i}" aria-pressed="${list(pick).includes(i)}">${face(i)}<b>${nm(i)}</b></button>`).join('')}</div>`;
+const go=(a,t,d)=>`<button class="go" data-a="${a}" ${d?'disabled':''}>${t}</button>`;
+const V={
+ setup(){const n=S.p.length,ok=n>=4;return `<h1 tabindex="-1">Оффис Мафи</h1><p>Багт луйварчин нуугджээ. Нэг утас, нэг өрөөнд 4–16 хүн: утсаа дамжуулж, нууц дүрээ аваад, луйварчдыг илрүүлээрэй.</p>
+ <form id="add"><input id="name" maxlength="14" placeholder="Тоглогчийн нэр" aria-label="Тоглогчийн нэр" autocomplete="off" value="${esc(S.draft||'')}"><button>Нэмэх</button></form><span class="err" role="status">${err}</span>
+ <div class="seats">${S.p.map((_,i)=>`<button class="seat" data-a="drop" data-i="${i}" aria-label="Хасах: ${nm(i)}">${face(i)}<b>${nm(i)}</b><small>Хасах</small></button>`).join('')}${'<div class="seat empty">Хоосон суудал</div>'.repeat(Math.max(0,4-n))}</div>
+ <div class="opt"><span>Луйварчдын тоо</span><span class="step"><button data-a="less" aria-label="Луйварчин цөөлөх">−</button><b>${mafiaN()}</b><button data-a="more" aria-label="Луйварчин нэмэх">+</button></span></div>
+ ${[['detective','Аудитор (луйварчинтай ижил тоотой)'],['lawyer','Татварын зөвлөх'],['doctor','Зээлжих зэрэглэлийн шинжээч'],['claw','Дотоод хамсаатан (луйварчдын тал)'],['stay','Яаралтай харилцагч (луйварчдын тал)'],['reveal','Хасагдсан тоглогчийн дүрийг ил болгох']].map(([k,t])=>`<label class="opt" for="${k}">${t}<input type="checkbox" id="${k}" ${S[k]?'checked':''}></label>`).join('')}
+ ${ok?`<p class="err" role="status">Орох дүрүүд: ${tally(full())}.${omitted().length?` Тоглогч цөөн тул орохгүй: ${[...new Set(omitted())].map(r=>ROLES[r].n).join(', ')}.`:''}</p>`:''}
+ <label class="opt" for="mins">Хэлэлцэх хугацаа<select id="mins">${[1,2,3,5,8].map(m=>`<option value="${m}" ${m===S.mins?'selected':''}>${m} мин</option>`).join('')}</select></label>
+ ${go('deal',ok?`${n} тоглогчид дүр тараах`:`Эхлэхийн тулд дахин ${4-n} хүн нэмнэ үү`,!ok)}
+ <details><summary>Хэрхэн тоглох вэ</summary><ol><li>Утсаа дамжуулж, тоглогч бүр дүрээ нууцаар харна. Дүр санамсаргүй тул таны жинхэнэ албатай хамаагүй.</li><li>Илүү цагаар үлдсэн тоглогч бүр ээлжээр нууц сонголт хийнэ. Луйварчид хамтдаа нэг л хүнийг хасна: дараагийн луйварчин өмнөх сонголтыг хараад үлдээж эсвэл сольж болно. Аудиторууд хамтдаа нэг л хүнийг шалгана: түрүүлж ээлж нь ирсэн аудитор сонгож, бусад нь хариуг нь харна.</li><li>Дараа нь партнеруудын хурал болно. Хэн хасагдсаныг мэдэж, хэлэлцээд санал хураана. Хамгийн олон санал авсан хүн хасагдахаасаа өмнө өөрийгөө хамгаалж ярина. Санал тэнцвэл хурал тарж, дахин илүү цаг эхэлнэ.</li><li><b>Академи:</b> аудитор хасагдах бүрт нэг суралцагч нууцаар төгсөж, аудитор болно. Төгссөн хүн үүнийгээ дараагийн илүү цагаар утсаа авахдаа мэднэ.</li><li><b>Татвар:</b> татварын зөвлөх хурал бүрт нэг хүн аварч чадна. Ингэхдээ өөрийгөө илчилнэ.</li><li><b>Зээлжих зэрэглэл:</b> шинжээч эхний удаа хоёр хүнийг, дараа нь нэг нэг хүнийг «AAA» зэрэглэлээр хамгаална.</li><li><b>Дотоод хамсаатан</b> бүх луйварчныг мэднэ. <b>Яаралтай харилцагч</b> нэг луйварчныг мэднэ, сонгосон хүн нь дараагийн хурал дээр ярих эрхгүй, гэхдээ хасагдахын өмнө өөрийгөө хамгаалж болно. Луйварчид энэ хоёрыг мэдэхгүй тул санамсаргүй хасаж болзошгүй. Аудитаар хоёулаа «Цэвэр» гарна.</li><li>Нэг ч луйварчин үлдээгүй бол баг ялна. Луйварчид (хоёр туслахыг нь тооцохгүй) үлдсэн тоглогчдын тэн хагас буюу түүнээс олон болбол, эсвэл аудитор ч, төгсөх суралцагч ч үлдээгүй бол луйварчид ялна.</li></ol><p>Хасагдсан тоглогчид тоглоом дуустал чимээгүй байна.</p></details>`},
+ gate(){const i=S.q[S.qi];return `<div class="mid"><p>${S.mode==='deal'?'Нууц дүр':S.night+'-р илүү цаг'}, ${S.qi+1}/${S.q.length}</p><h1 tabindex="-1">Утсыг дамжуул: ${nm(i)}</h1>${face(i,{c:'big'})}<p>Бусад нь харж болохгүй.</p>${go('open',`Би бол ${nm(i)}`)}</div>`},
+ role(){const i=S.q[S.qi],r=S.role[i],m=S.role.map((x,j)=>j).filter(j=>j!==i&&knows(i,j));return `<div class="mid"><h1 tabindex="-1">${ROLES[r].n}</h1>${portrait(r)}<p>${ROLES[r].d}</p>${ally(i)||r==='detective'&&m.length?`<p><b>${m.length?({mafia:'Таны хамсаатнууд: ',detective:'Бусад аудитор: '}[r]||'Таны мэдэх луйварчин: ')+m.map(nm).join(', '):'Та цорын ганц луйварчин.'}</b></p>`:''}${go('next','Дүрээ нуух')}</div>`},
+ dusk(){return `<div class="mid"><h1 tabindex="-1">Илүү цаг эхэллээ</h1><p>Бүгд дүрээ мэдлээ. Үлдсэн тоглогч бүр утсыг ээлжлэн авах тул хэн чадвартайг хэн ч мэдэхгүй.</p>${go('night','Илүү цагийг эхлүүлэх')}</div>`},
+ act(){const i=S.q[S.qi],r=S.role[i];let l=alive().filter(j=>ally(i)&&r!=='claw'?j!==i&&!knows(i,j)&&!(r==='stay'&&j===S.stayLast):r==='doctor'?!list(S.last).includes(j):j!==i&&!knows(i,j));
+ const team=r==='mafia'?S.kill:r==='detective'?S.check:null;if(pick===null&&team!=null)pick=team;
+ if(!l.length)l=alive().filter(j=>j!==i&&!knows(i,j)); // late game: lift the no-repeat rule rather than get stuck
+
+ const mates=r==='detective'?alive().filter(j=>j!==i&&is(j,r)):[];
+ return `<h1 tabindex="-1">${ROLES[r].n}</h1>${r==='detective'&&S.grad[i]===S.night-1?`<p role="status"><b>Баяр хүргэе, та академиа төгслөө! Аудитор хасагдсан тул та оронд нь ажиллана.</b> ${ROLES[r].d}</p>`:''}${mates.length?`<p>Бусад аудитор: ${mates.map(nm).join(', ')}</p>`:''}<p>${two()?'Эхний удаа та хоёр хүнд «AAA» зэрэглэл өгөх эрхтэй. Хэнд өгөх вэ?':ROLES[r].ask}</p>${r==='mafia'&&team!=null?`<p><b>${nm(S.killBy)} аль хэдийн ${nm(team)} гэж сонгосон. Үлдээх эсвэл бүгдийн өмнөөс солих уу.</b></p>`:r==='detective'&&team!=null?`<p><b>Энэ удаа аудиторууд ${nm(team)} гэж сонгосон. Хариуг харахын тулд батална уу.</b></p>`:''}${choices(l)}${go('act',two()?`Батлах (${list(pick).length}/2)`:'Батлах',pick===null)}`},
+ result(){return `<div class="mid"><h1 tabindex="-1">${nm(S.found)}: ${seen(S.found)}</h1>${face(S.found,{c:'big'})}<p>Зөв цаг нь болтол нууцлаарай.</p>${go('next','Нуугаад дамжуулах')}</div>`},
+ dawn(){const v=S.victim;return `<div class="mid"><h1 tabindex="-1">${v===null?'Хэн ч хасагдсангүй':nm(v)+' хасагдлаа'}</h1><p>${v===null?'Илүү цаг тайван өнгөрлөө.':S.reveal?`Дүр нь: ${art(v)}`:'Дүр нь нууц хэвээр.'}</p>${v===null?'':face(v,{c:'big'})}${promo()}${hushed()}${go('today','Үргэлжлүүлэх')}</div>`},
+ day(){return `<div class="mid"><p>Партнеруудын хурал</p><h1 tabindex="-1">Хэн тайлангаа засчихсан бэ?</h1>${clock()}<br>${hushed()}</div><div class="seats">${alive().map(i=>seat(i)).join('')}</div>${go('vote','Санал хураалт руу')}`},
+ vote(){return `<h1 tabindex="-1">Санал хураах цаг</h1><p>Гурав хүртэл тоолоод, үлдсэн тоглогч бүр сэжигтнээ заана. Хамгийн олон санал авсан хүн дээр дарна уу. Дараа нь тэр хүн өөрийгөө хамгаалж ярина.</p>${hushed()}${choices(alive())}${go('oust',pick===null?'Тоглогч сонгоно уу':`Хамгаалах үг хэлэх: ${nm(pick)}`,pick===null)}<button class="go alt" data-a="tie">Санал тэнцсэн: хурал тарлаа</button><div class="row"><button class="plain" data-a="skip">Энэ хурлаар хэнийг ч хасахгүй</button><button class="plain" data-a="back">Хэлэлцүүлэг рүү буцах</button></div>`},
+ verdict(){const v=S.victim;return `<div class="mid"><h1 tabindex="-1">${S.how==='tie'?'Хурал тарлаа':S.how==='law'?nm(S.saved)+' аврагдлаа':v===null?'Хэн ч хасагдсангүй':nm(v)+' хасагдлаа'}</h1><p>${S.how==='tie'?'Санал тэнцсэн тул хэн ч хасагдсангүй.':S.how==='law'?`Татварын зөвлөх ${nm(S.by)} хөнгөлөлт олов. Энэ хурлаар хэн ч хасагдсангүй.`:v===null?'Баг санал нэгдсэнгүй.':S.reveal?`Дүр нь: ${art(v)}`:'Дүр нь нууц хэвээр.'}</p>${v===null?'':face(v,{c:'big'})}${promo()}${go('tonight','Үргэлжлүүлэх')}</div>`},
+ defend(){const v=S.victim,law=S.role.includes('lawyer')&&!((S.reveal||S.by!=null)&&!alive().some(i=>is(i,'lawyer')));return `<div class="mid"><h1 tabindex="-1">${nm(v)}, өөрийгөө хамгаална уу</h1><p>Хамгийн олон санал авлаа. Одоо зөвхөн энэ хүн ярина.${v===S.mute?' Яаралтай ажилтай ч өөрийгөө хамгаалж ярих эрхтэй.':''}</p>${clock()}${S.notLaw!=null?`<p role="status"><b>${nm(S.notLaw)} татварын зөвлөх биш байна.</b></p>`:''}</div>${go('out',`Хасах: ${nm(v)}`)}${law?'<button class="go alt" data-a="law">Татварын зөвлөх аварна</button>':''}<div class="row"><button class="plain" data-a="revote">Дахин санал хураах</button></div>`},
+ law(){return `<h1 tabindex="-1">Татварын зөвлөх хэн бэ?</h1><p>${nm(S.victim)} аврагдана. Татварын зөвлөх өөрийн нэрийг сонгоно. Апп үнэн эсэхийг шалгана.</p>${choices(alive())}${go('claim','Батлах',pick===null)}<div class="row"><button class="plain" data-a="nolaw">Буцах</button></div>`},
+ end(){return `<h1 tabindex="-1">${S.win==='town'?'Баг яллаа':'Луйварчид яллаа'}</h1><p>${S.win==='town'?'Бүх луйварчин баригдлаа.':S.why==='cop'?'Аудитор ч, төгсөх суралцагч ч үлдсэнгүй.':'Луйварчдыг зогсоох шударга хүн хэтэрхий цөөн үлдлээ.'}</p><div class="seats">${S.p.map((_,i)=>seat(i,`<small>${S.grad[i]!=null?'Академи → ':''}${ROLES[S.role[i]].n}</small>`,S.dead.includes(i)?'out':'')).join('')}</div><h2>Үнэндээ юу болсон бэ?</h2><ul>${S.log.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${go('deal','Дахин тоглох')}<div class="row"><button class="plain" data-a="setup">Тоглогч, дүрмээ өөрчлөх</button></div>`}};
+const art=i=>ROLES[S.role[i]].n;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function draw(focus=true){
+ clearInterval(tick);save();
+ document.documentElement.classList.toggle('day',['dawn','day','vote','defend','law','verdict'].includes(S.scr)&&!(S.scr==='verdict'&&S.how==='tie')||S.scr==='end'&&S.win==='town');
+ document.body.classList.toggle('short',!(['setup','dusk'].includes(S.scr)||S.scr==='verdict'&&S.how==='tie'));
+ app.innerHTML=V[S.scr]()+(['setup','end','role','act','result'].includes(S.scr)?'':`<footer><button class="plain" data-a="quit">${quit?'Дуусгах бол дахин дарна уу':'Тоглоомыг дуусгах'}</button></footer>`);
+ if(S.scr==='day'||S.scr==='defend'){const f=()=>{const s=Math.ceil(left()/1000);$('#clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s&&S.end){S.end=0;S.left=0;save();beep();const b=$('[data-a=pause]');if(b)b.hidden=true}};if(!S.end&&!S.left)$('[data-a=pause]').hidden=true;f();tick=setInterval(f,250)}
+ if(focus){scrollTo(0,0);$('h1').focus({preventScroll:true})}}
+let ac;function beep(){try{[0,.3,.6].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.18)})}catch{}}
+const A={
+ drop(i){S.p.splice(i,1);err='';return 1},
+ less(){S.mafia=Math.max(1,mafiaN()-1);return 1},more(){S.mafia=Math.min(topM(),mafiaN()+1);return 1},
+ deal,night,next,open(){S.scr=S.mode==='deal'?'role':'act'},
+ pick(i){if(S.scr==='act'&&is(S.q[S.qi],'detective')&&S.check!=null)return 1;if(two()){const p=list(pick);pick=p.includes(i)?p.filter(x=>x!==i):[...p,i].slice(-2);if(!pick.length)pick=null}else pick=i;return 1},
+ act(){const i=S.q[S.qi],r=S.role[i],t=pick;if(r==='mafia'){S.kill=t;S.killBy=i}if(r==='doctor')S.save=t;
+  if(r==='stay'){S.stayT=t;S.log.push(`${S.night}-р илүү цаг: яаралтай ажил авсан хүн – ${S.p[t]}.`)}
+  if(r==='detective'){if(S.check==null){S.check=t;S.log.push(`${S.night}-р илүү цаг: аудитор шалгасан хүн – ${S.p[t]} (хариу: ${seen(t)}).`)}S.found=S.check;S.scr='result'}else next()},
+ today(){S.promo=false;after(day)},tonight(){after(night)},
+ pause(){if(S.end){S.left=left();S.end=0}else S.end=Date.now()+S.left;return 1},
+ plus(){const l=left()+30e3;if(S.end||!S.left)S.end=Date.now()+l;else S.left=l;return 1},
+ vote(){S.left=left();S.end=0;S.scr='vote'},back(){S.scr='day';if(S.left)S.end=Date.now()+S.left},
+ oust(){S.victim=pick;S.notLaw=null;S.dayLeft=S.left;S.left=60e3;S.end=Date.now()+60e3;S.scr='defend'},
+ out(){const j=fall(S.victim);S.how='out';S.log.push(`${S.night}-р хурал: санал хураалтаар ${S.p[S.victim]} хасагдсан.`);graduated(j);S.scr='verdict'},
+ revote(){S.victim=null;S.left=S.dayLeft;S.end=0;S.scr='vote'},
+ law(){S.notLaw=null;S.scr='law'},nolaw(){S.scr='defend'},
+ claim(){if(!is(pick,'lawyer')){S.notLaw=pick;S.scr='defend';return}
+  Object.assign(S,{by:pick,saved:S.victim,victim:null,how:'law',scr:'verdict'});S.log.push(`${S.night}-р хурал: ${S.p[S.saved]} хасагдах байсан ч татварын зөвлөх ${S.p[S.by]} аварсан.`)},
+ tie(){S.victim=null;S.how='tie';S.log.push(`${S.night}-р хурал: санал тэнцсэн тул хурал тарсан.`);S.scr='verdict'},
+ skip(){S.victim=null;S.how='skip';S.log.push(`${S.night}-р хурал: хэн ч хасагдаагүй.`);S.scr='verdict'},
+ setup(){S.scr='setup'}};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
+ try{ac??=new AudioContext();ac.resume()}catch{}
+ if(a==='quit'){if(quit){quit=false;S.scr='setup';draw()}else{quit=true;b.textContent='Дуусгах бол дахин дарна уу'}return}
+ quit=false;const stay=A[a](i)===1;if(!stay)pick=null;draw(!stay);
+ if(stay)$(`[data-a="${a}"]${b.dataset.i?`[data-i="${i}"]`:''}`)?.focus({preventScroll:true})});
+app.addEventListener('submit',e=>{e.preventDefault();const v=$('#name').value.trim();err='';
+ if(!v)return;S.draft=v;if(S.p.some(x=>x.toLowerCase()===v.toLowerCase()))err='Энэ нэр бүртгэгдсэн байна. Овгийн эхний үсгийг нэмээрэй.';else if(S.p.length>=16)err='Ширээ дүүрсэн: хамгийн ихдээ 16 тоглогч.';else{S.p.push(v);S.draft=''}
+ draw(false);$('#name').focus()});
+app.addEventListener('input',e=>{if(e.target.id==='name'){S.draft=e.target.value;save()}});
+app.addEventListener('change',e=>{const t=e.target;if(t.type==='checkbox'){S[t.id]=t.checked;draw(false);$('#'+t.id).focus({preventScroll:true})}else if(t.id==='mins')S.mins=+t.value;else return;save()});
+// A reload never reopens a secret screen: it returns to the "Pass to" gate.
+function start(d){let o=d&&d.S;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(o&&Array.isArray(o.p)&&V[o.scr]){S={...fresh(),...o};S.detective=!!S.detective}
+ if(S.scr==='role'||S.scr==='act')S.scr='gate';if(S.scr==='result'){next()}
+ draw()}
+const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(start):start(h?.data);
+}</script></body></html>
