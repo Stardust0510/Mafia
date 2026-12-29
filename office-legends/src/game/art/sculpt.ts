@@ -4,7 +4,10 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 /** Light falls from the upper left on everything in the game. */
 const LIGHT = [-0.48, -0.66, 0.58];
 
-const hexRgb = (s: string, h = s.length === 4 ? `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}` : s): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const hexRgb = (
+  s: string,
+  h = s.length === 4 ? `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}` : s,
+): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const cache = new Map<string, [number, number, number]>();
 const rgb = (h: string) => cache.get(h) ?? (cache.set(h, hexRgb(h)), cache.get(h)!);
 
@@ -14,7 +17,10 @@ const rgb = (h: string) => cache.get(h) ?? (cache.set(h, hexRgb(h)), cache.get(h
  */
 export class Sculpt {
   readonly data: Uint8ClampedArray;
-  constructor(readonly w: number, readonly h: number) {
+  constructor(
+    readonly w: number,
+    readonly h: number,
+  ) {
     this.data = new Uint8ClampedArray(w * h * 4);
   }
 
@@ -37,12 +43,20 @@ export class Sculpt {
     return 0.42 + 0.62 * (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) - (1 - nz) * 0.12;
   }
 
-  ball(cx: number, cy: number, rx: number, ry: number, ramp: Ramp, o: { bias?: number; clip?: (x: number, y: number) => boolean } = {}) {
+  ball(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    ramp: Ramp,
+    o: { bias?: number; clip?: (x: number, y: number) => boolean } = {},
+  ) {
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
       for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
         const nx = (x - cx) / rx;
         const ny = (y - cy) / ry;
-        if (nx * nx + ny * ny <= 1 && (!o.clip || o.clip(x, y))) this.tone(x, y, this.lit(nx, ny) + (o.bias ?? 0), ramp);
+        if (nx * nx + ny * ny <= 1 && (!o.clip || o.clip(x, y)))
+          this.tone(x, y, this.lit(nx, ny) + (o.bias ?? 0), ramp);
       }
     }
     return this;
@@ -77,7 +91,8 @@ export class Sculpt {
         for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
           const [ax, ay] = pts[i];
           const [bx, by] = pts[j];
-          if (ay > y + 0.5 !== by > y + 0.5 && x + 0.5 < ((bx - ax) * (y + 0.5 - ay)) / (by - ay) + ax) inside = !inside;
+          if (ay > y + 0.5 !== by > y + 0.5 && x + 0.5 < ((bx - ax) * (y + 0.5 - ay)) / (by - ay) + ax)
+            inside = !inside;
         }
         if (!inside) continue;
         const t = dir === 'x' ? (x - x0) / Math.max(1, x1 - x0) : (y - y0) / Math.max(1, y1 - y0);
@@ -109,14 +124,19 @@ export class Sculpt {
     return this;
   }
 
-  filled = (x: number, y: number) => x >= 0 && y >= 0 && x < this.w && y < this.h && this.data[(y * this.w + x) * 4 + 3] > 0;
+  filled = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < this.w && y < this.h && this.data[(y * this.w + x) * 4 + 3] > 0;
 
   /** Dark contour around the silhouette. */
   outline(color = '#17121f') {
     const add: [number, number][] = [];
     for (let y = 0; y < this.h; y++) {
       for (let x = 0; x < this.w; x++) {
-        if (!this.filled(x, y) && (this.filled(x - 1, y) || this.filled(x + 1, y) || this.filled(x, y - 1) || this.filled(x, y + 1))) add.push([x, y]);
+        if (
+          !this.filled(x, y) &&
+          (this.filled(x - 1, y) || this.filled(x + 1, y) || this.filled(x, y - 1) || this.filled(x, y + 1))
+        )
+          add.push([x, y]);
       }
     }
     for (const [x, y] of add) this.dot(x, y, color);

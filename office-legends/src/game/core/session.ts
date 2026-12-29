@@ -1,6 +1,16 @@
 import { charName, changeClass, gainXp, learnSkill, newCharacter, totalStats } from '../characters/stats';
 import { persona, resolveId, CAST } from '../characters/cast';
-import { act, createBattle, spoils, startBattle, validate, type Action, type BattleEvent, type BattleState, type Spoils } from '../combat/engine';
+import {
+  act,
+  createBattle,
+  spoils,
+  startBattle,
+  validate,
+  type Action,
+  type BattleEvent,
+  type BattleState,
+  type Spoils,
+} from '../combat/engine';
 import { ENCOUNTERS } from '../data/enemies/enemies';
 import { ITEMS, SHOPS } from '../data/items/items';
 import { QUESTS } from '../data/quests/quests';
@@ -9,9 +19,20 @@ import { START } from '../data/story/start';
 import { changeRep } from '../factions/factions';
 import * as inv from '../inventory/inventory';
 import { startQuest, updateQuests } from '../quests/quests';
-import { blockPos, chestAt, compileMap, DELTA, inRect, isBlocked, propAt, type CompiledMap, type NpcRuntime } from '../world/worldMap';
+import {
+  blockPos,
+  chestAt,
+  compileMap,
+  DELTA,
+  inRect,
+  isBlocked,
+  propAt,
+  type CompiledMap,
+  type NpcRuntime,
+} from '../world/worldMap';
 import { test } from './conditions';
 import { Rng } from './rng';
+import { fill } from './text';
 import type { Dir, EquipSlot, GameState, NpcDef, Step } from './types';
 
 /** Everything a player can ask the game to do. Plain data, so it can travel over a network unchanged. */
@@ -48,7 +69,7 @@ export type GameEvent =
   | { t: 'dialogueEnd' }
   | { t: 'battleStart'; events: BattleEvent[] }
   | { t: 'battleEvents'; events: BattleEvent[] }
-  | { t: 'battleEnd'; result: 'victory' | 'escaped'; }
+  | { t: 'battleEnd'; result: 'victory' | 'escaped' }
   | { t: 'gameOver' }
   | { t: 'toast'; text: string; kind: 'item' | 'quest' | 'party' | 'rep' | 'level' | 'info' }
   | { t: 'chapter'; n: number; title: string; sub: string }
@@ -78,12 +99,22 @@ export interface SessionView {
   npcs: NpcRuntime[];
 }
 
+export interface Prompt {
+  verb: 'Talk' | 'Examine' | 'Open';
+  x: number;
+  y: number;
+}
+
 /** The seam multiplayer plugs into: the UI and scenes only know this interface. */
 export interface GameSession {
   readonly playerId: string;
   getState(): Readonly<GameState>;
   getView(): Readonly<SessionView>;
   dispatch(cmd: Command): void;
+  /** What the action button would do right now, for the on-screen prompt. */
+  peek(): Prompt | null;
+  /** Everything a shop is willing to sell the party today. */
+  stock(shopId: string): string[];
   subscribe(fn: (e: GameEvent) => void): () => void;
 }
 
@@ -126,9 +157,15 @@ export class LocalSession implements GameSession {
           this.run(SCRIPTS[START.script]);
         }
         break;
-      case 'move': if (mode === 'world') this.move(cmd.dir); break;
-      case 'interact': if (mode === 'world') this.interact(); break;
-      case 'advance': if (mode === 'dialogue' && !this.view.dialogue?.options.length) this.step(); break;
+      case 'move':
+        if (mode === 'world') this.move(cmd.dir);
+        break;
+      case 'interact':
+        if (mode === 'world') this.interact();
+        break;
+      case 'advance':
+        if (mode === 'dialogue' && !this.view.dialogue?.options.length) this.step();
+        break;
       case 'choose':
         if (mode === 'dialogue' && this.pendingOptions[cmd.index]) {
           this.stack.push([...this.pendingOptions[cmd.index]]);
@@ -136,10 +173,17 @@ export class LocalSession implements GameSession {
           this.step();
         }
         break;
-      case 'battle': this.battleAction(cmd.action); break;
-      case 'battleDone': this.finishBattle(); break;
-      case 'tick': this.tick(cmd.ms); return;
-      default: this.manage(cmd);
+      case 'battle':
+        this.battleAction(cmd.action);
+        break;
+      case 'battleDone':
+        this.finishBattle();
+        break;
+      case 'tick':
+        this.tick(cmd.ms);
+        return;
+      default:
+        this.manage(cmd);
     }
     // Quest consequences triggered outside a conversation still get their say.
     if (this.stack.length && this.view.mode === 'world') this.step();
@@ -152,10 +196,18 @@ export class LocalSession implements GameSession {
     if (this.view.mode === 'battle' || this.view.mode === 'gameover') return;
     let ok = true;
     switch (cmd.type) {
-      case 'useItem': ok = inv.useItem(s, cmd.item, cmd.on); break;
-      case 'equip': ok = inv.equip(s, cmd.on, cmd.item); break;
-      case 'unequip': ok = inv.unequip(s, cmd.on, cmd.slot); break;
-      case 'learn': ok = learnSkill(s.chars[cmd.on], cmd.skill); break;
+      case 'useItem':
+        ok = inv.useItem(s, cmd.item, cmd.on);
+        break;
+      case 'equip':
+        ok = inv.equip(s, cmd.on, cmd.item);
+        break;
+      case 'unequip':
+        ok = inv.unequip(s, cmd.on, cmd.slot);
+        break;
+      case 'learn':
+        ok = learnSkill(s.chars[cmd.on], cmd.skill);
+        break;
       case 'setParty': {
         const p = [...new Set(cmd.party)].filter((id) => s.chars[id]);
         ok = p.length > 0 && p.length <= 4 && p.includes('hero');
@@ -167,7 +219,9 @@ export class LocalSession implements GameSession {
         ok = !!shop && this.stock(this.view.shop!).includes(cmd.item) && inv.buy(s, cmd.item);
         break;
       }
-      case 'sell': ok = this.view.mode === 'shop' && inv.sell(s, cmd.item); break;
+      case 'sell':
+        ok = this.view.mode === 'shop' && inv.sell(s, cmd.item);
+        break;
       case 'closeShop':
         if (this.view.mode === 'shop') {
           this.view = { ...this.view, shop: null };
@@ -181,7 +235,10 @@ export class LocalSession implements GameSession {
 
   stock(shopId: string): string[] {
     const shop = SHOPS[shopId];
-    return [...shop.stock, ...(shop.faction && this.state.rep[shop.faction.id] >= shop.faction.min ? shop.faction.stock : [])];
+    return [
+      ...shop.stock,
+      ...(shop.faction && this.state.rep[shop.faction.id] >= shop.faction.min ? shop.faction.stock : []),
+    ];
   }
 
   // ---- World -------------------------------------------------------------------------------------------------
@@ -198,9 +255,18 @@ export class LocalSession implements GameSession {
     for (const e of Object.values(CAST.employees)) {
       if (e.placement?.map !== this.map.def.id) continue;
       const lines: Step[] = (e.lines.length ? e.lines : ['...']).map((text) => ({ say: e.id, text }));
-      const join: Step[] = e.recruitable && e.classId
-        ? [{ ask: `Invite ${e.preferredName || e.realName} to join you?`, options: [{ text: 'Join us.', then: [{ recruit: e.id }] }, { text: 'Not now.', then: [] }] }]
-        : [];
+      const join: Step[] =
+        e.recruitable && e.classId
+          ? [
+              {
+                ask: `Invite ${e.preferredName || e.realName} to join you?`,
+                options: [
+                  { text: 'Join us.', then: [{ recruit: e.id }] },
+                  { text: 'Not now.', then: [] },
+                ],
+              },
+            ]
+          : [];
       out.push({
         key: `emp:${e.id}`,
         def: { who: e.id, ...e.placement, script: [...lines, ...join], if: { not: { flag: `recruited:${e.id}` } } },
@@ -211,7 +277,8 @@ export class LocalSession implements GameSession {
 
   private spawnNpcs(): NpcRuntime[] {
     const old = new Map(this.view.npcs.map((n) => [n.key, n]));
-    return this.npcDefs().filter(({ def }) => test(this.state, def.if))
+    return this.npcDefs()
+      .filter(({ def }) => test(this.state, def.if))
       .map(({ key, def }) => old.get(key) ?? { key, def, x: def.x, y: def.y, dir: def.dir ?? 'down', leg: 0 });
   }
 
@@ -264,7 +331,8 @@ export class LocalSession implements GameSession {
     if (this.view.mode !== 'world') return;
     if (this.map.tiles[s.y][s.x] === 'spike') {
       // Traps sting but never kill.
-      for (const id of s.party) s.chars[id].hp = Math.max(1, s.chars[id].hp - Math.ceil(totalStats(s.chars[id]).hp * 0.08));
+      for (const id of s.party)
+        s.chars[id].hp = Math.max(1, s.chars[id].hp - Math.ceil(totalStats(s.chars[id]).hp * 0.08));
       this.emit({ t: 'fx', fx: 'shake' });
       this.emit({ t: 'refresh' });
     }
@@ -292,14 +360,31 @@ export class LocalSession implements GameSession {
     this.emit({ t: 'checkpoint' });
   }
 
-  private interact() {
+  private facing() {
     const s = this.state;
     const [dx, dy] = DELTA[s.dir];
     const x = s.x + dx;
     const y = s.y + dy;
     // Counters can be talked across.
     const overCounter = propAt(s, this.map, x, y)?.kind.startsWith('counter');
-    const npc = this.npcAt(x, y) ?? (overCounter ? this.npcAt(x + dx, y + dy) : undefined);
+    return { x, y, npc: this.npcAt(x, y) ?? (overCounter ? this.npcAt(x + dx, y + dy) : undefined) };
+  }
+
+  peek(): Prompt | null {
+    const s = this.state;
+    if (this.view.mode !== 'world') return null;
+    const { x, y, npc } = this.facing();
+    if (npc) return { verb: 'Talk', x: npc.x, y: npc.y };
+    const chest = chestAt(s, this.map, x, y);
+    if (chest && !chest.hidden && !s.flags[`chest:${chest.id}`]) return { verb: 'Open', x, y };
+    if (propAt(s, this.map, x, y)?.script) return { verb: 'Examine', x, y };
+    if (propAt(s, this.map, s.x, s.y)?.script) return { verb: 'Examine', x: s.x, y: s.y };
+    return null;
+  }
+
+  private interact() {
+    const s = this.state;
+    const { x, y, npc } = this.facing();
     if (npc) {
       npc.dir = OPPOSITE[s.dir];
       this.emit({ t: 'npcMoved', key: npc.key, x: npc.x, y: npc.y, dir: npc.dir });
@@ -312,7 +397,12 @@ export class LocalSession implements GameSession {
       s.flags[flag] = true;
       return this.run([
         { fx: 'chime' },
-        ...(chest.item ? [{ give: chest.item, n: chest.n } as Step, { narrate: `Found ${ITEMS[chest.item].name}${(chest.n ?? 1) > 1 ? ` ×${chest.n}` : ''}!` }] : []),
+        ...(chest.item
+          ? [
+              { give: chest.item, n: chest.n } as Step,
+              { narrate: `Found ${ITEMS[chest.item].name}${(chest.n ?? 1) > 1 ? ` ×${chest.n}` : ''}!` },
+            ]
+          : []),
         ...(chest.gold ? [{ gold: chest.gold } as Step, { narrate: `Found ${chest.gold} gold!` }] : []),
       ]);
     }
@@ -344,7 +434,12 @@ export class LocalSession implements GameSession {
       const y = n.y + DELTA[dir][1];
       n.dir = dir;
       const onExit = (this.map.def.exits ?? []).some((e) => inRect(x, y, e));
-      if (!onExit && !isBlocked(this.state, this.map, x, y) && !this.npcAt(x, y) && !(x === this.state.x && y === this.state.y)) {
+      if (
+        !onExit &&
+        !isBlocked(this.state, this.map, x, y) &&
+        !this.npcAt(x, y) &&
+        !(x === this.state.x && y === this.state.y)
+      ) {
         n.x = x;
         n.y = y;
       }
@@ -376,14 +471,24 @@ export class LocalSession implements GameSession {
     this.emit({ t: 'dialogueEnd' });
   }
 
-  private text = (raw: string): string =>
-    raw.replace(/\{(\w+)\}/g, (_, k: string) => (k === 'hero' ? this.state.hero.name : persona(`role:${k}`).name));
+  private text = (raw: string): string => fill(this.state, raw);
 
   private show(who: string | null, text: string, options: DialogueView['options'] = []) {
-    const p = who ? (resolveId(who) === 'hero' ? { id: 'hero', name: this.state.hero.name, title: '' } : persona(who)) : null;
+    const p = who
+      ? resolveId(who) === 'hero'
+        ? { id: 'hero', name: this.state.hero.name, title: '' }
+        : persona(who)
+      : null;
     this.view = {
-      ...this.view, mode: 'dialogue',
-      dialogue: { who: p?.id ?? null, name: p?.name ?? '', title: p?.title ?? '', text: this.text(text), options: options.map((o) => ({ ...o, text: this.text(o.text) })) },
+      ...this.view,
+      mode: 'dialogue',
+      dialogue: {
+        who: p?.id ?? null,
+        name: p?.name ?? '',
+        title: p?.title ?? '',
+        text: this.text(text),
+        options: options.map((o) => ({ ...o, text: this.text(o.text) })),
+      },
     };
     this.emit({ t: 'dialogue' });
   }
@@ -391,15 +496,28 @@ export class LocalSession implements GameSession {
   /** Returns true when the script must wait. */
   private exec(st: Step): boolean {
     const s = this.state;
-    if ('say' in st) { this.show(st.say, st.text); return true; }
-    if ('narrate' in st) { this.show(null, st.narrate); return true; }
+    if ('say' in st) {
+      this.show(st.say, st.text);
+      return true;
+    }
+    if ('narrate' in st) {
+      this.show(null, st.narrate);
+      return true;
+    }
     if ('ask' in st) {
       const open = st.options.filter((o) => test(s, o.if));
       this.pendingOptions = open.map((o) => o.then);
-      this.show(st.who ?? null, st.ask, open.map((o, index) => ({ text: o.text, index })));
+      this.show(
+        st.who ?? null,
+        st.ask,
+        open.map((o, index) => ({ text: o.text, index })),
+      );
       return true;
     }
-    if ('if' in st) { this.stack.push([...(test(s, st.if) ? st.then : (st.else ?? []))]); return false; }
+    if ('if' in st) {
+      this.stack.push([...(test(s, st.if) ? st.then : (st.else ?? []))]);
+      return false;
+    }
     if ('run' in st) {
       if (!SCRIPTS[st.run]) throw new Error(`Unknown script ${st.run}`);
       this.stack.push([...SCRIPTS[st.run]]);
@@ -407,7 +525,8 @@ export class LocalSession implements GameSession {
     }
     if ('flag' in st) s.flags[st.flag] = st.to ?? true;
     else if ('quest' in st) {
-      if (startQuest(s, st.quest)) this.emit({ t: 'toast', kind: 'quest', text: `New quest: ${QUESTS[st.quest].title}` });
+      if (startQuest(s, st.quest))
+        this.emit({ t: 'toast', kind: 'quest', text: `New quest: ${this.text(QUESTS[st.quest].title)}` });
     } else if ('give' in st) {
       inv.addItem(s, st.give, st.n);
       this.emit({ t: 'toast', kind: 'item', text: `+ ${ITEMS[st.give].name}${(st.n ?? 1) > 1 ? ` ×${st.n}` : ''}` });
@@ -417,19 +536,31 @@ export class LocalSession implements GameSession {
       this.emit({ t: 'toast', kind: 'item', text: `${st.gold >= 0 ? '+' : '−'} ${Math.abs(st.gold)} gold` });
     } else if ('rep' in st) {
       changeRep(s, st.rep, st.by);
-      this.emit({ t: 'toast', kind: 'rep', text: `${st.rep === 'agency' ? 'Agency' : 'Main Office'} standing ${st.by >= 0 ? '+' : '−'}${Math.abs(st.by)}` });
+      this.emit({
+        t: 'toast',
+        kind: 'rep',
+        text: `${st.rep === 'agency' ? 'Agency' : 'Main Office'} standing ${st.by >= 0 ? '+' : '−'}${Math.abs(st.by)}`,
+      });
     } else if ('rel' in st) {
       const id = resolveId(st.rel);
       s.rel[id] = (s.rel[id] ?? 0) + st.by;
-      this.emit({ t: 'toast', kind: 'rep', text: `${persona(st.rel).name}: bond ${st.by >= 0 ? '+' : '−'}${Math.abs(st.by)}` });
+      this.emit({
+        t: 'toast',
+        kind: 'rep',
+        text: `${persona(st.rel).name}: bond ${st.by >= 0 ? '+' : '−'}${Math.abs(st.by)}`,
+      });
     } else if ('recruit' in st) this.recruit(st.recruit);
-    else if ('battle' in st) { this.startBattle(st.battle); return true; }
-    else if ('warp' in st) this.warp(st.warp, st.x, st.y, st.dir ?? 'down');
+    else if ('battle' in st) {
+      this.startBattle(st.battle);
+      return true;
+    } else if ('warp' in st) this.warp(st.warp, st.x, st.y, st.dir ?? 'down');
     else if ('chapter' in st) {
       s.chapter = st.chapter;
       this.emit({ t: 'chapter', n: st.chapter, title: st.title, sub: st.sub });
-    } else if ('season' in st) { s.season = st.season; this.emit({ t: 'mapChanged', map: s.map }); }
-    else if ('heal' in st) this.restore();
+    } else if ('season' in st) {
+      s.season = st.season;
+      this.emit({ t: 'mapChanged', map: s.map });
+    } else if ('heal' in st) this.restore();
     else if ('shop' in st) {
       this.view = { ...this.view, mode: 'shop', shop: st.shop, dialogue: null };
       this.emit({ t: 'shop', id: st.shop });
@@ -444,7 +575,10 @@ export class LocalSession implements GameSession {
         delete s.blocks[`${s.map}:${b.id}`];
         this.emit({ t: 'pushed', id: b.id, x: b.x, y: b.y });
       }
-    } else if ('ending' in st) { s.ending = st.ending; this.emit({ t: 'ending', id: st.ending }); }
+    } else if ('ending' in st) {
+      s.ending = st.ending;
+      this.emit({ t: 'ending', id: st.ending });
+    }
     return false;
   }
 
@@ -454,7 +588,12 @@ export class LocalSession implements GameSession {
     s.flags[`recruited:${id}`] = true;
     if (s.chars[id]) return;
     s.chars[id] = newCharacter(id, CAST.employees[id]?.classId ?? 'warrior', Math.max(1, s.chars.hero.level));
-    const kit: Partial<Record<string, [string, string]>> = { sage: ['willowStaff', 'corporateSuit'], dragoon: ['ironSabre', 'paddedDeel'], ranger: ['hornBow', 'paddedDeel'], summoner: ['goldenCalculator', 'paddedDeel'] };
+    const kit: Partial<Record<string, [string, string]>> = {
+      sage: ['willowStaff', 'corporateSuit'],
+      dragoon: ['ironSabre', 'paddedDeel'],
+      ranger: ['hornBow', 'paddedDeel'],
+      summoner: ['goldenCalculator', 'paddedDeel'],
+    };
     const [w, a] = kit[s.chars[id].classId] ?? ['letterOpener', 'corporateSuit'];
     Object.assign(s.chars[id].equip, { weapon: w, armor: a });
     const t = totalStats(s.chars[id]);
@@ -475,7 +614,11 @@ export class LocalSession implements GameSession {
   /** Quests and conditional people react to every change of state. */
   private afterChange() {
     for (const u of updateQuests(this.state)) {
-      this.emit({ t: 'toast', kind: 'quest', text: `${u.kind === 'done' ? 'Quest complete' : 'Quest updated'}: ${u.quest.title}` });
+      this.emit({
+        t: 'toast',
+        kind: 'quest',
+        text: `${u.kind === 'done' ? 'Quest complete' : 'Quest updated'}: ${this.text(u.quest.title)}`,
+      });
       if (u.followUp?.length) this.stack.unshift([...u.followUp]);
     }
     const before = this.view.npcs.map((n) => n.key).join();
@@ -528,7 +671,8 @@ export class LocalSession implements GameSession {
       const active = s.party.includes(id);
       if (active && id !== 'hero' && (s.rel[id] ?? 0) < 40) s.rel[id] = (s.rel[id] ?? 0) + 1;
       // Reserves learn at a reduced rate, so nobody falls hopelessly behind.
-      if (gainXp(ch, Math.round(sp.xp * (active ? 1 : 0.7)))) levels.push({ id, name: charName(s, id), level: ch.level });
+      if (gainXp(ch, Math.round(sp.xp * (active ? 1 : 0.7))))
+        levels.push({ id, name: charName(s, id), level: ch.level });
     }
     this.view = { ...this.view, spoils: { ...sp, levels } };
   }

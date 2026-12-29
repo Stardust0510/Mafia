@@ -33,7 +33,10 @@ export interface NetworkAdapter {
 export const MAX_PLAYERS = 4;
 
 /** Records commands with sequence numbers: the replay log a host would broadcast. */
-export function recordCommands(session: GameSession): { log: { seq: number; command: Command }[]; dispatch: (c: Command) => void } {
+export function recordCommands(session: GameSession): {
+  log: { seq: number; command: Command }[];
+  dispatch: (c: Command) => void;
+} {
   const log: { seq: number; command: Command }[] = [];
   return {
     log,

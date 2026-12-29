@@ -126,7 +126,8 @@ export class AudioEngine {
       at += n.len;
     }
     const low = ch[0] - 12;
-    const bass = (step: number, m: number, len: number, g = 0.34) => this.tone('triangle', freq(m), t0 + step * s, len * s, g, bus);
+    const bass = (step: number, m: number, len: number, g = 0.34) =>
+      this.tone('triangle', freq(m), t0 + step * s, len * s, g, bus);
     if (tr.bass === 'root') bass(0, low, 15);
     if (tr.bass === 'drone') {
       bass(0, low, 16, 0.26);
@@ -134,17 +135,46 @@ export class AudioEngine {
     }
     if (tr.bass === 'walk') [0, 7, 12, 7].forEach((o, k) => bass(k * 4, low + o, 3.4));
     if (tr.bass === 'pulse') for (let k = 0; k < 16; k += 4) bass(k, low, 2.4, 0.3);
-    if (tr.bass === 'gallop') for (let k = 0; k < 16; k += 4) { bass(k, low, 1.7); bass(k + 2, low, 0.9, 0.26); bass(k + 3, low + (k === 12 ? 7 : 0), 0.9, 0.26); }
-    const arp = (step: number, m: number, len: number, g: number) => this.tone('pulse', freq(m), t0 + step * s, len * s, g, bus);
+    if (tr.bass === 'gallop')
+      for (let k = 0; k < 16; k += 4) {
+        bass(k, low, 1.7);
+        bass(k + 2, low, 0.9, 0.26);
+        bass(k + 3, low + (k === 12 ? 7 : 0), 0.9, 0.26);
+      }
+    const arp = (step: number, m: number, len: number, g: number) =>
+      this.tone('pulse', freq(m), t0 + step * s, len * s, g, bus);
     if (tr.arp === 'broken') for (let k = 0; k < 16; k += 2) arp(k, ch[[0, 2, 1, 2][(k / 2) % 4]] + 12, 1.6, 0.045);
     if (tr.arp === 'pulse') for (let k = 2; k < 16; k += 4) ch.forEach((m) => arp(k, m + 12, 1.2, 0.032));
-    if (tr.arp === 'slow') ch.forEach((m, k) => this.tone('sine', freq(m + 12), t0 + k * 4 * s, (16 - k * 4) * s, 0.07, bus));
+    if (tr.arp === 'slow')
+      ch.forEach((m, k) => this.tone('sine', freq(m + 12), t0 + k * 4 * s, (16 - k * 4) * s, 0.07, bus));
     const hit = (step: number, kind: 'kick' | 'snare' | 'hat', g = 1) => this.drum(kind, t0 + step * s, g, bus);
-    if (tr.drums === 'soft') { hit(0, 'kick', 0.5); hit(8, 'kick', 0.5); [4, 12].forEach((k) => hit(k, 'hat', 0.8)); hit(14, 'hat', 0.4); }
-    if (tr.drums === 'heart') { hit(0, 'kick', 0.7); hit(3, 'kick', 0.4); }
-    if (tr.drums === 'march') { [0, 8].forEach((k) => hit(k, 'kick')); [4, 12, 14, 15].forEach((k) => hit(k, 'snare', 0.6)); }
-    if (tr.drums === 'gallop') { for (let k = 0; k < 16; k += 4) { hit(k, 'kick', 0.8); hit(k + 2, 'hat', 0.7); hit(k + 3, 'hat', 0.5); } [4, 12].forEach((k) => hit(k, 'snare', 0.7)); }
-    if (tr.drums === 'drive') { [0, 3, 6, 8, 11].forEach((k) => hit(k, 'kick')); [4, 12].forEach((k) => hit(k, 'snare')); for (let k = 0; k < 16; k += 2) hit(k, 'hat', 0.6); }
+    if (tr.drums === 'soft') {
+      hit(0, 'kick', 0.5);
+      hit(8, 'kick', 0.5);
+      [4, 12].forEach((k) => hit(k, 'hat', 0.8));
+      hit(14, 'hat', 0.4);
+    }
+    if (tr.drums === 'heart') {
+      hit(0, 'kick', 0.7);
+      hit(3, 'kick', 0.4);
+    }
+    if (tr.drums === 'march') {
+      [0, 8].forEach((k) => hit(k, 'kick'));
+      [4, 12, 14, 15].forEach((k) => hit(k, 'snare', 0.6));
+    }
+    if (tr.drums === 'gallop') {
+      for (let k = 0; k < 16; k += 4) {
+        hit(k, 'kick', 0.8);
+        hit(k + 2, 'hat', 0.7);
+        hit(k + 3, 'hat', 0.5);
+      }
+      [4, 12].forEach((k) => hit(k, 'snare', 0.7));
+    }
+    if (tr.drums === 'drive') {
+      [0, 3, 6, 8, 11].forEach((k) => hit(k, 'kick'));
+      [4, 12].forEach((k) => hit(k, 'snare'));
+      for (let k = 0; k < 16; k += 2) hit(k, 'hat', 0.6);
+    }
   }
 
   private lead(voice: Track['voice'], f: number, t: number, d: number, bus: AudioNode) {
@@ -164,7 +194,16 @@ export class AudioEngine {
     this.tone('sawtooth', f, t, d, 0.13, lp, 9, 0.09);
   }
 
-  private tone(type: OscillatorType | 'pulse', f: number, t: number, d: number, g: number, out: AudioNode, vibrato = 0, attack = 0.012) {
+  private tone(
+    type: OscillatorType | 'pulse',
+    f: number,
+    t: number,
+    d: number,
+    g: number,
+    out: AudioNode,
+    vibrato = 0,
+    attack = 0.012,
+  ) {
     const c = this.ctx!;
     const o = c.createOscillator();
     if (type === 'pulse') o.setPeriodicWave(this.pulse);
@@ -193,7 +232,14 @@ export class AudioEngine {
 
   private drum(kind: 'kick' | 'snare' | 'hat', t: number, g: number, bus: AudioNode) {
     if (kind === 'kick') return this.sweep('sine', 130, 42, t, 0.14, 0.5 * g, bus);
-    this.burst(t, kind === 'snare' ? 0.12 : 0.035, (kind === 'snare' ? 0.2 : 0.09) * g, kind === 'snare' ? 1800 : 7000, 'highpass', bus);
+    this.burst(
+      t,
+      kind === 'snare' ? 0.12 : 0.035,
+      (kind === 'snare' ? 0.2 : 0.09) * g,
+      kind === 'snare' ? 1800 : 7000,
+      'highpass',
+      bus,
+    );
   }
 
   private sweep(type: OscillatorType, f1: number, f2: number, t: number, d: number, g: number, out: AudioNode) {
@@ -255,39 +301,88 @@ export class AudioEngine {
     if (!c || this.vol.mute) return;
     const t = c.currentTime;
     const b = this.sfxBus;
-    const seq = (ns: string[], step: number, g = 0.16) => ns.forEach((n, i) => this.tone('pulse', freq(midi(n)), t + i * step, step * 1.3, g, b));
+    const seq = (ns: string[], step: number, g = 0.16) =>
+      ns.forEach((n, i) => this.tone('pulse', freq(midi(n)), t + i * step, step * 1.3, g, b));
     switch (name) {
-      case 'cursor': return this.tone('pulse', 880, t, 0.03, 0.08, b);
-      case 'confirm': return seq(['E5', 'A5'], 0.05, 0.12);
-      case 'cancel': return seq(['A4', 'E4'], 0.05, 0.12);
-      case 'error': return this.sweep('square', 150, 110, t, 0.14, 0.16, b);
-      case 'text': return this.tone('triangle', 520 + Math.random() * 60, t, 0.015, 0.06, b);
-      case 'step': return this.burst(t, 0.03, 0.05, 900, 'lowpass', b);
-      case 'door': this.burst(t, 0.12, 0.16, 500, 'lowpass', b); return this.sweep('triangle', 180, 90, t, 0.12, 0.2, b);
-      case 'hit': this.burst(t, 0.1, 0.45, 1400, 'lowpass', b); return this.sweep('square', 240, 60, t, 0.1, 0.18, b);
-      case 'crit': this.burst(t, 0.2, 0.6, 2400, 'lowpass', b); return this.sweep('sawtooth', 500, 50, t, 0.2, 0.26, b);
-      case 'swing': return this.burst(t, 0.09, 0.2, 2600, 'bandpass', b);
-      case 'miss': return this.burst(t, 0.14, 0.1, 3600, 'highpass', b);
-      case 'hurt': this.sweep('square', 300, 90, t, 0.16, 0.2, b); return this.burst(t, 0.08, 0.3, 900, 'lowpass', b);
-      case 'heal': return ['C5', 'E5', 'G5', 'C6', 'E6'].forEach((n, i) => this.tone('sine', freq(midi(n)), t + i * 0.055, 0.2, 0.16, b));
-      case 'buff': return ['D5', 'A5', 'D6'].forEach((n, i) => this.tone('triangle', freq(midi(n)), t + i * 0.06, 0.18, 0.18, b));
-      case 'debuff': return ['D5', 'G#4', 'D4'].forEach((n, i) => this.tone('triangle', freq(midi(n)), t + i * 0.07, 0.18, 0.18, b));
-      case 'ko': return this.sweep('triangle', 320, 40, t, 0.5, 0.3, b);
-      case 'item': return seq(['G5', 'C6', 'E6'], 0.06);
-      case 'level': return seq(['C5', 'E5', 'G5', 'C6', 'G5', 'C6'], 0.08);
-      case 'quest': return seq(['A4', 'D5', 'E5', 'A5'], 0.09, 0.13);
-      case 'encounter': [0, 0.09, 0.18].forEach((o) => this.sweep('sawtooth', 220 + o * 1800, 700, t + o, 0.09, 0.18, b)); return;
-      case 'rumble': this.burst(t, 0.9, 0.7, 120, 'lowpass', b); return this.sweep('sine', 70, 32, t, 0.9, 0.5, b);
-      case 'chime': return ['E5', 'B5', 'E6'].forEach((n, i) => this.tone('sine', freq(midi(n)), t + i * 0.1, 0.7, 0.13, b));
-      case 'flash': return this.sweep('sine', 300, 1900, t, 0.5, 0.16, b);
-      case 'fire': this.burst(t, 0.4, 0.5, 700, 'lowpass', b); return this.burst(t + 0.05, 0.3, 0.2, 2200, 'bandpass', b);
-      case 'ice': return ['C7', 'G6', 'E7', 'B6'].forEach((n, i) => this.tone('sine', freq(midi(n)), t + i * 0.045, 0.22, 0.1, b));
-      case 'lightning': this.burst(t, 0.28, 0.55, 3000, 'highpass', b); return this.sweep('sawtooth', 1400, 90, t, 0.18, 0.2, b);
-      case 'water': this.burst(t, 0.5, 0.35, 900, 'bandpass', b); return this.sweep('sine', 220, 520, t, 0.3, 0.14, b);
-      case 'wind': return this.burst(t, 0.5, 0.4, 1500, 'bandpass', b);
-      case 'earth': this.burst(t, 0.45, 0.7, 180, 'lowpass', b); return this.sweep('square', 90, 35, t, 0.3, 0.2, b);
-      case 'light': return ['A5', 'C#6', 'E6', 'A6'].forEach((n, i) => this.tone('sine', freq(midi(n)), t + i * 0.04, 0.5, 0.11, b));
-      case 'dark': this.sweep('sawtooth', 160, 45, t, 0.5, 0.2, b); return this.burst(t, 0.4, 0.25, 300, 'lowpass', b);
+      case 'cursor':
+        return this.tone('pulse', 880, t, 0.03, 0.08, b);
+      case 'confirm':
+        return seq(['E5', 'A5'], 0.05, 0.12);
+      case 'cancel':
+        return seq(['A4', 'E4'], 0.05, 0.12);
+      case 'error':
+        return this.sweep('square', 150, 110, t, 0.14, 0.16, b);
+      case 'text':
+        return this.tone('triangle', 520 + Math.random() * 60, t, 0.015, 0.06, b);
+      case 'step':
+        return this.burst(t, 0.03, 0.05, 900, 'lowpass', b);
+      case 'door':
+        this.burst(t, 0.12, 0.16, 500, 'lowpass', b);
+        return this.sweep('triangle', 180, 90, t, 0.12, 0.2, b);
+      case 'hit':
+        this.burst(t, 0.1, 0.45, 1400, 'lowpass', b);
+        return this.sweep('square', 240, 60, t, 0.1, 0.18, b);
+      case 'crit':
+        this.burst(t, 0.2, 0.6, 2400, 'lowpass', b);
+        return this.sweep('sawtooth', 500, 50, t, 0.2, 0.26, b);
+      case 'swing':
+        return this.burst(t, 0.09, 0.2, 2600, 'bandpass', b);
+      case 'miss':
+        return this.burst(t, 0.14, 0.1, 3600, 'highpass', b);
+      case 'hurt':
+        this.sweep('square', 300, 90, t, 0.16, 0.2, b);
+        return this.burst(t, 0.08, 0.3, 900, 'lowpass', b);
+      case 'heal':
+        return ['C5', 'E5', 'G5', 'C6', 'E6'].forEach((n, i) =>
+          this.tone('sine', freq(midi(n)), t + i * 0.055, 0.2, 0.16, b),
+        );
+      case 'buff':
+        return ['D5', 'A5', 'D6'].forEach((n, i) => this.tone('triangle', freq(midi(n)), t + i * 0.06, 0.18, 0.18, b));
+      case 'debuff':
+        return ['D5', 'G#4', 'D4'].forEach((n, i) => this.tone('triangle', freq(midi(n)), t + i * 0.07, 0.18, 0.18, b));
+      case 'ko':
+        return this.sweep('triangle', 320, 40, t, 0.5, 0.3, b);
+      case 'item':
+        return seq(['G5', 'C6', 'E6'], 0.06);
+      case 'level':
+        return seq(['C5', 'E5', 'G5', 'C6', 'G5', 'C6'], 0.08);
+      case 'quest':
+        return seq(['A4', 'D5', 'E5', 'A5'], 0.09, 0.13);
+      case 'encounter':
+        [0, 0.09, 0.18].forEach((o) => this.sweep('sawtooth', 220 + o * 1800, 700, t + o, 0.09, 0.18, b));
+        return;
+      case 'rumble':
+        this.burst(t, 0.9, 0.7, 120, 'lowpass', b);
+        return this.sweep('sine', 70, 32, t, 0.9, 0.5, b);
+      case 'chime':
+        return ['E5', 'B5', 'E6'].forEach((n, i) => this.tone('sine', freq(midi(n)), t + i * 0.1, 0.7, 0.13, b));
+      case 'flash':
+        return this.sweep('sine', 300, 1900, t, 0.5, 0.16, b);
+      case 'fire':
+        this.burst(t, 0.4, 0.5, 700, 'lowpass', b);
+        return this.burst(t + 0.05, 0.3, 0.2, 2200, 'bandpass', b);
+      case 'ice':
+        return ['C7', 'G6', 'E7', 'B6'].forEach((n, i) =>
+          this.tone('sine', freq(midi(n)), t + i * 0.045, 0.22, 0.1, b),
+        );
+      case 'lightning':
+        this.burst(t, 0.28, 0.55, 3000, 'highpass', b);
+        return this.sweep('sawtooth', 1400, 90, t, 0.18, 0.2, b);
+      case 'water':
+        this.burst(t, 0.5, 0.35, 900, 'bandpass', b);
+        return this.sweep('sine', 220, 520, t, 0.3, 0.14, b);
+      case 'wind':
+        return this.burst(t, 0.5, 0.4, 1500, 'bandpass', b);
+      case 'earth':
+        this.burst(t, 0.45, 0.7, 180, 'lowpass', b);
+        return this.sweep('square', 90, 35, t, 0.3, 0.2, b);
+      case 'light':
+        return ['A5', 'C#6', 'E6', 'A6'].forEach((n, i) =>
+          this.tone('sine', freq(midi(n)), t + i * 0.04, 0.5, 0.11, b),
+        );
+      case 'dark':
+        this.sweep('sawtooth', 160, 45, t, 0.5, 0.2, b);
+        return this.burst(t, 0.4, 0.25, 300, 'lowpass', b);
     }
   }
 
@@ -298,7 +393,36 @@ export class AudioEngine {
 }
 
 export type Sfx =
-  | 'cursor' | 'confirm' | 'cancel' | 'error' | 'text' | 'step' | 'door' | 'hit' | 'crit' | 'swing' | 'miss' | 'hurt' | 'heal' | 'buff' | 'debuff' | 'ko'
-  | 'item' | 'level' | 'quest' | 'encounter' | 'rumble' | 'chime' | 'flash' | 'fire' | 'ice' | 'lightning' | 'water' | 'wind' | 'earth' | 'light' | 'dark';
+  | 'cursor'
+  | 'confirm'
+  | 'cancel'
+  | 'error'
+  | 'text'
+  | 'step'
+  | 'door'
+  | 'hit'
+  | 'crit'
+  | 'swing'
+  | 'miss'
+  | 'hurt'
+  | 'heal'
+  | 'buff'
+  | 'debuff'
+  | 'ko'
+  | 'item'
+  | 'level'
+  | 'quest'
+  | 'encounter'
+  | 'rumble'
+  | 'chime'
+  | 'flash'
+  | 'fire'
+  | 'ice'
+  | 'lightning'
+  | 'water'
+  | 'wind'
+  | 'earth'
+  | 'light'
+  | 'dark';
 
 export const audio = new AudioEngine();

@@ -5,3 +5,4 @@ playwright-report/
 *.tsbuildinfo
 # Real colleague records. NEVER commit: this repository is public.
 src/game/data/employees/*.local.json
+.replay

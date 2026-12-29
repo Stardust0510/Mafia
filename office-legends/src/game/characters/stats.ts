@@ -28,13 +28,18 @@ export function totalStats(ch: CharacterState): Stats {
   return s;
 }
 
-export function equipTraits(ch: CharacterState): { element: Element; resist: Partial<Record<Element, number>>; immune: StatusId[] } {
+export function equipTraits(ch: CharacterState): {
+  element: Element;
+  resist: Partial<Record<Element, number>>;
+  immune: StatusId[];
+} {
   const out = { element: 'none' as Element, resist: {} as Partial<Record<Element, number>>, immune: [] as StatusId[] };
   for (const slot of EQUIP_SLOTS) {
     const it = ch.equip[slot] ? ITEMS[ch.equip[slot]!] : undefined;
     if (!it) continue;
     if (it.element) out.element = it.element;
-    for (const [e, m] of Object.entries(it.resist ?? {})) out.resist[e as Element] = (out.resist[e as Element] ?? 1) * m;
+    for (const [e, m] of Object.entries(it.resist ?? {}))
+      out.resist[e as Element] = (out.resist[e as Element] ?? 1) * m;
     out.immune.push(...(it.immune ?? []));
   }
   return out;
@@ -42,8 +47,15 @@ export function equipTraits(ch: CharacterState): { element: Element; resist: Par
 
 export function newCharacter(id: string, classId: ClassId, level = 1): CharacterState {
   const ch: CharacterState = {
-    id, classId, level, xp: xpForLevel(level), sp: 0, hp: 1, mp: 1,
-    skills: [...CLASSES[classId].startSkills], equip: { weapon: null, armor: null, accessory: null },
+    id,
+    classId,
+    level,
+    xp: xpForLevel(level),
+    sp: 0,
+    hp: 1,
+    mp: 1,
+    skills: [...CLASSES[classId].startSkills],
+    equip: { weapon: null, armor: null, accessory: null },
   };
   // Companions arrive with their points spent, so they are useful at once.
   ch.sp = level - 1;
@@ -57,7 +69,13 @@ export function newCharacter(id: string, classId: ClassId, level = 1): Character
 
 export function canLearn(ch: CharacterState, skill: string): boolean {
   const node = CLASSES[ch.classId].tree.find((n) => n.skill === skill);
-  return !!node && !ch.skills.includes(skill) && ch.sp >= node.cost && ch.level >= node.level && (node.requires ?? []).every((r) => ch.skills.includes(r));
+  return (
+    !!node &&
+    !ch.skills.includes(skill) &&
+    ch.sp >= node.cost &&
+    ch.level >= node.level &&
+    (node.requires ?? []).every((r) => ch.skills.includes(r))
+  );
 }
 
 export function learnSkill(ch: CharacterState, skill: string): boolean {

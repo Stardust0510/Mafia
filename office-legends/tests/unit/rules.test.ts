@@ -1,7 +1,25 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildCast, CAST, normaliseEmployee, persona, setCast } from '../../src/game/characters/cast';
-import { canLearn, changeClass, combosFor, gainXp, learnSkill, newCharacter, totalStats, xpForLevel } from '../../src/game/characters/stats';
-import { act, autoAction, createBattle, startBattle, turnOrder, unit, validate, type BattleState } from '../../src/game/combat/engine';
+import {
+  canLearn,
+  changeClass,
+  combosFor,
+  gainXp,
+  learnSkill,
+  newCharacter,
+  totalStats,
+  xpForLevel,
+} from '../../src/game/characters/stats';
+import {
+  act,
+  autoAction,
+  createBattle,
+  startBattle,
+  turnOrder,
+  unit,
+  validate,
+  type BattleState,
+} from '../../src/game/combat/engine';
 import { LocalSession } from '../../src/game/core/session';
 import type { ClassId, GameState } from '../../src/game/core/types';
 import { ENCOUNTERS } from '../../src/game/data/enemies/enemies';
@@ -11,7 +29,11 @@ import { recordCommands } from '../../src/game/multiplayer/adapter';
 import { checksum, decode, encode, memoryStore, SaveManager } from '../../src/game/save/saves';
 import { fresh } from './helpers';
 
-const COMPANIONS: [string, ClassId][] = [['ph-zul', 'sage'], ['ph-khad', 'dragoon'], ['ph-salkhi', 'ranger']];
+const COMPANIONS: [string, ClassId][] = [
+  ['ph-zul', 'sage'],
+  ['ph-khad', 'dragoon'],
+  ['ph-salkhi', 'ranger'],
+];
 function team(cls: ClassId, level: number, size: number, gear: Record<string, string> = {}): GameState {
   const s = fresh(cls);
   s.chars.hero = { ...newCharacter('hero', cls, level), equip: s.chars.hero.equip };
@@ -83,7 +105,9 @@ describe('combat', () => {
     const weak = dmg('ember', { fire: 1.8 });
     const immune = dmg('ember', { fire: 0 });
     const absorb = dmg('ember', { fire: -0.5 });
-    expect(normal?.t === 'damage' && weak?.t === 'damage' && weak.amount > normal.amount * 1.4 && weak.hint === 'weak').toBe(true);
+    expect(
+      normal?.t === 'damage' && weak?.t === 'damage' && weak.amount > normal.amount * 1.4 && weak.hint === 'weak',
+    ).toBe(true);
     expect(immune?.t === 'damage' && immune.amount === 0 && immune.hint === 'immune').toBe(true);
     expect(absorb?.t).toBe('heal');
   });
@@ -117,7 +141,13 @@ describe('combat', () => {
     const b = createBattle(team('warrior', 3, 1), ENCOUNTERS.registrar, 3);
     startBattle(b);
     const snap = JSON.stringify(b);
-    for (const a of [{ type: 'escape' }, { type: 'item', item: 'ether', target: 'hero' }, { type: 'skill', skill: 'firestorm', target: 'e0' }, { type: 'skill', skill: 'attack', target: 'hero' }] as const) act(b, a);
+    for (const a of [
+      { type: 'escape' },
+      { type: 'item', item: 'ether', target: 'hero' },
+      { type: 'skill', skill: 'firestorm', target: 'e0' },
+      { type: 'skill', skill: 'attack', target: 'hero' },
+    ] as const)
+      act(b, a);
     expect(JSON.stringify(b)).toBe(snap);
   });
 
@@ -150,7 +180,13 @@ describe('combat', () => {
     startBattle(b);
     b.active = 'hero';
     unit(b, 'ph-khad').hp = 0;
-    expect(validate(b, { type: 'skill', skill: 'dualStrike', target: b.units.find((u) => u.side === 'enemy' && u.hp > 0)!.id })).toBe('Partner has fallen');
+    expect(
+      validate(b, {
+        type: 'skill',
+        skill: 'dualStrike',
+        target: b.units.find((u) => u.side === 'enemy' && u.hp > 0)!.id,
+      }),
+    ).toBe('Partner has fallen');
   });
 });
 
@@ -256,13 +292,42 @@ describe('employee roster', () => {
   });
 
   it('a record can take over a story role, and an unknown id falls back safely', () => {
-    setCast(buildCast([{ id: 'emp-1', realName: 'Test Person', preferredName: 'Tess', jobTitle: 'Tester', classId: 'bard', recruitable: true }], { mentor: 'emp-1', taxLead: 'nobody' }));
+    setCast(
+      buildCast(
+        [
+          {
+            id: 'emp-1',
+            realName: 'Test Person',
+            preferredName: 'Tess',
+            jobTitle: 'Tester',
+            classId: 'bard',
+            recruitable: true,
+          },
+        ],
+        { mentor: 'emp-1', taxLead: 'nobody' },
+      ),
+    );
     expect(persona('role:mentor').name).toBe('Tess');
     expect(persona('role:taxLead').id).toBe('ph-maral');
   });
 
   it('a placed, recruitable employee appears and joins with no code changes', () => {
-    setCast(buildCast([{ id: 'emp-2', realName: 'Second Tester', jobTitle: 'QA', classId: 'rogue', recruitable: true, lines: ['Hello.'], placement: { map: 'ub', x: 17, y: 26 + 1 + 3 } }], {}));
+    setCast(
+      buildCast(
+        [
+          {
+            id: 'emp-2',
+            realName: 'Second Tester',
+            jobTitle: 'QA',
+            classId: 'rogue',
+            recruitable: true,
+            lines: ['Hello.'],
+            placement: { map: 'ub', x: 17, y: 26 + 1 + 3 },
+          },
+        ],
+        {},
+      ),
+    );
     const s = fresh();
     Object.assign(s, { map: 'ub', x: 17, y: 31, dir: 'up' });
     s.flags.begun = true;
@@ -303,7 +368,13 @@ describe('saves', () => {
     const m = new SaveManager(kv);
     await m.save('slot1', fresh());
     const set = kv.set;
-    kv.set = async (k, v) => { if (k === 'slot1') { await set(k, v.slice(0, 50)); throw new Error('disk full'); } return set(k, v); };
+    kv.set = async (k, v) => {
+      if (k === 'slot1') {
+        await set(k, v.slice(0, 50));
+        throw new Error('disk full');
+      }
+      return set(k, v);
+    };
     await expect(m.save('slot1', { ...fresh(), gold: 5 })).rejects.toThrow('disk full');
     const i = await m.info('slot1');
     expect(i.status === 'ok' && i.state.gold).toBe(80);
@@ -313,7 +384,9 @@ describe('saves', () => {
     const f = JSON.parse(encode(fresh()));
     expect(() => decode(JSON.stringify({ ...f, version: 99 }))).toThrow(/newer/);
     const st = { ...f.state, map: 'gone' };
-    expect(() => decode(JSON.stringify({ ...f, state: st, checksum: checksum(JSON.stringify(st)) }))).toThrow(/no longer exists/);
+    expect(() => decode(JSON.stringify({ ...f, state: st, checksum: checksum(JSON.stringify(st)) }))).toThrow(
+      /no longer exists/,
+    );
     expect(() => decode('{oops')).toThrow(/not readable/);
   });
 });

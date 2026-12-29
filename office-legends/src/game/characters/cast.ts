@@ -7,10 +7,28 @@ import { CITIZENS } from '../data/characters/citizens';
 const DEFAULT_LOOK: Look = { skin: 1, hair: 'short', hairColor: 0, outfit: 'suit', color: 0, trim: 5 };
 
 const EMPTY: EmployeeRecord = {
-  id: '', realName: '', preferredName: null, organization: null, jobTitle: '', department: null, personality: null,
-  traits: [], strengths: [], classId: null, combatRole: null, fantasyIdentity: null, look: null, dialogueStyle: null,
-  backstory: null, abilities: [], specialSkill: null, relationships: [], recruitable: false, personalQuests: [],
-  lines: [], placement: null,
+  id: '',
+  realName: '',
+  preferredName: null,
+  organization: null,
+  jobTitle: '',
+  department: null,
+  personality: null,
+  traits: [],
+  strengths: [],
+  classId: null,
+  combatRole: null,
+  fantasyIdentity: null,
+  look: null,
+  dialogueStyle: null,
+  backstory: null,
+  abilities: [],
+  specialSkill: null,
+  relationships: [],
+  recruitable: false,
+  personalQuests: [],
+  lines: [],
+  placement: null,
 };
 
 /** Missing fields become null/empty. They are never guessed. */
@@ -31,7 +49,8 @@ export interface Cast {
 
 export function buildCast(records: Partial<EmployeeRecord>[], roles: Record<string, string>): Cast {
   const employees: Cast['employees'] = {};
-  for (const p of placeholders) employees[p.id] = normaliseEmployee({ ...(p as Partial<EmployeeRecord>), isPlaceholder: true });
+  for (const p of placeholders)
+    employees[p.id] = normaliseEmployee({ ...(p as Partial<EmployeeRecord>), isPlaceholder: true });
   for (const r of records) {
     const e = normaliseEmployee(r);
     employees[e.id] = e;
@@ -42,7 +61,10 @@ export function buildCast(records: Partial<EmployeeRecord>[], roles: Record<stri
   return { employees, roles: safe };
 }
 
-export let CAST: Cast = buildCast([...(roster as Partial<EmployeeRecord>[]), ...localRoster], { ...casting, ...localCasting });
+export let CAST: Cast = buildCast([...(roster as Partial<EmployeeRecord>[]), ...localRoster], {
+  ...casting,
+  ...localCasting,
+});
 
 /** Test hook. */
 export function setCast(cast: Cast): void {
@@ -67,7 +89,11 @@ export function persona(ref: string): Persona {
   const e = CAST.employees[id];
   if (e) {
     return {
-      id, name: e.preferredName || e.realName, title: e.jobTitle, look: e.look ?? DEFAULT_LOOK, org: e.organization,
+      id,
+      name: e.preferredName || e.realName,
+      title: e.jobTitle,
+      look: e.look ?? DEFAULT_LOOK,
+      org: e.organization,
       placeholder: e.isPlaceholder,
     };
   }

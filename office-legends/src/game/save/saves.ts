@@ -92,7 +92,10 @@ export class SaveManager {
     const bak = await this.kv.get(`${slot}.bak`);
     if (!raw && !bak) return { slot, status: 'empty' };
     let reason = 'The save is missing';
-    for (const [text, recovered] of [[raw, false], [bak, true]] as const) {
+    for (const [text, recovered] of [
+      [raw, false],
+      [bak, true],
+    ] as const) {
       if (!text) continue;
       try {
         const f = decode(text);
@@ -114,7 +117,12 @@ export class SaveManager {
 
 export function memoryStore(): KeyValue & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return { data, get: async (k) => data.get(k) ?? null, set: async (k, v) => void data.set(k, v), del: async (k) => void data.delete(k) };
+  return {
+    data,
+    get: async (k) => data.get(k) ?? null,
+    set: async (k, v) => void data.set(k, v),
+    del: async (k) => void data.delete(k),
+  };
 }
 
 function indexedDbStore(db: IDBDatabase): KeyValue {
@@ -148,7 +156,11 @@ export async function openStore(): Promise<{ kv: KeyValue; persistent: boolean }
       localStorage.setItem(`${p}test`, '1');
       return {
         persistent: true,
-        kv: { get: async (k) => localStorage.getItem(p + k), set: async (k, v) => localStorage.setItem(p + k, v), del: async (k) => localStorage.removeItem(p + k) },
+        kv: {
+          get: async (k) => localStorage.getItem(p + k),
+          set: async (k, v) => localStorage.setItem(p + k, v),
+          del: async (k) => localStorage.removeItem(p + k),
+        },
       };
     } catch {
       return { kv: memoryStore(), persistent: false };

@@ -24,10 +24,12 @@ export function compileMap(id: string): CompiledMap {
   let tiles: string[][];
   if (def.rows) {
     const w = Math.max(...def.rows.map((r) => r.length));
-    tiles = def.rows.map((r) => [...r.padEnd(w)].map((c) => {
-      if (!TILE_CHARS[c]) throw new Error(`Map ${id}: unknown tile character "${c}"`);
-      return TILE_CHARS[c];
-    }));
+    tiles = def.rows.map((r) =>
+      [...r.padEnd(w)].map((c) => {
+        if (!TILE_CHARS[c]) throw new Error(`Map ${id}: unknown tile character "${c}"`);
+        return TILE_CHARS[c];
+      }),
+    );
   } else {
     const [w, h] = def.size!;
     tiles = Array.from({ length: h }, () => Array<string>(w).fill(def.fill ?? 'grass'));
@@ -56,7 +58,10 @@ export const chestAt = (s: GameState, m: CompiledMap, x: number, y: number) =>
   (m.def.chests ?? []).find((c) => c.x === x && c.y === y && test(s, c.if));
 
 export const blockPos = (s: GameState, m: CompiledMap) =>
-  (m.def.blocks ?? []).map((b) => ({ id: b.id, pos: s.blocks[`${m.def.id}:${b.id}`] ?? ([b.x, b.y] as [number, number]) }));
+  (m.def.blocks ?? []).map((b) => ({
+    id: b.id,
+    pos: s.blocks[`${m.def.id}:${b.id}`] ?? ([b.x, b.y] as [number, number]),
+  }));
 
 /** Is the ground itself blocked (tiles, buildings, props, chests, pushable blocks)? People are checked separately. */
 export function isBlocked(s: GameState, m: CompiledMap, x: number, y: number): boolean {

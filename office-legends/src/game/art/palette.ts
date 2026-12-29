@@ -43,5 +43,13 @@ export const SLIME: Ramp = ['#0d3b34', '#15614c', '#269065', '#55c47e', '#b8f2ad
 export const FUR: Ramp = ['#22232d', '#3d3f4b', '#62646f', '#8f9097', '#c6c5c4'];
 
 export const ELEMENT_COLOR: Record<string, string> = {
-  none: '#fff8e0', fire: '#ff8a3c', water: '#4aa8e8', wind: '#9be8b0', earth: '#c99a58', lightning: '#ffe45c', ice: '#a8ecff', light: '#fff6b8', dark: '#a06ad8',
+  none: '#fff8e0',
+  fire: '#ff8a3c',
+  water: '#4aa8e8',
+  wind: '#9be8b0',
+  earth: '#c99a58',
+  lightning: '#ffe45c',
+  ice: '#a8ecff',
+  light: '#fff6b8',
+  dark: '#a06ad8',
 };

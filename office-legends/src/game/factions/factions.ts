@@ -2,11 +2,13 @@ import type { FactionId, GameState } from '../core/types';
 
 export const FACTIONS: Record<FactionId, { name: string; motto: string; stance: string }> = {
   mainOffice: {
-    name: 'Main Office', motto: 'What is recorded, remains.',
+    name: 'Main Office',
+    motto: 'What is recorded, remains.',
     stance: 'Believes the Seals must be kept in safe custody until they are understood.',
   },
   agency: {
-    name: 'Credit Rating Agency', motto: 'Measure first. Then say it plainly.',
+    name: 'Credit Rating Agency',
+    motto: 'Measure first. Then say it plainly.',
     stance: 'Believes the danger must be measured openly, and the city warned.',
   },
 };

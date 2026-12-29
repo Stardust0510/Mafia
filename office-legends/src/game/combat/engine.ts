@@ -1,6 +1,15 @@
 import { charName, combosFor, equipTraits, totalStats } from '../characters/stats';
 import { Rng } from '../core/rng';
-import { AILMENTS, type Element, type EncounterDef, type EnemyDef, type GameState, type SkillDef, type Stats, type StatusId } from '../core/types';
+import {
+  AILMENTS,
+  type Element,
+  type EncounterDef,
+  type EnemyDef,
+  type GameState,
+  type SkillDef,
+  type Stats,
+  type StatusId,
+} from '../core/types';
 import { SKILLS } from '../data/classes/skills';
 import { ENEMIES } from '../data/enemies/enemies';
 import { ITEMS } from '../data/items/items';
@@ -54,7 +63,16 @@ export type Action =
 export type BattleEvent =
   | { t: 'turn'; unit: string }
   | { t: 'act'; unit: string; name: string; skill?: string; targets: string[]; partner?: string }
-  | { t: 'damage'; target: string; amount: number; hp: number; crit?: boolean; hint?: 'weak' | 'resist' | 'immune'; source?: StatusId; element?: Element }
+  | {
+      t: 'damage';
+      target: string;
+      amount: number;
+      hp: number;
+      crit?: boolean;
+      hint?: 'weak' | 'resist' | 'immune';
+      source?: StatusId;
+      element?: Element;
+    }
   | { t: 'heal'; target: string; amount: number; hp: number }
   | { t: 'mp'; target: string; mp: number; gained?: number }
   | { t: 'miss'; target: string }
@@ -73,10 +91,26 @@ export function createBattle(state: GameState, enc: EncounterDef, seed: number):
     const ch = state.chars[id];
     const tr = equipTraits(ch);
     return {
-      id, ref: id, name: charName(state, id), side: 'party', stats: totalStats(ch), hp: ch.hp, mp: ch.mp, next: 0,
-      status: {}, affinity: tr.resist, immune: tr.immune, attackElement: tr.element, skills: [...ch.skills],
+      id,
+      ref: id,
+      name: charName(state, id),
+      side: 'party',
+      stats: totalStats(ch),
+      hp: ch.hp,
+      mp: ch.mp,
+      next: 0,
+      status: {},
+      affinity: tr.resist,
+      immune: tr.immune,
+      attackElement: tr.element,
+      skills: [...ch.skills],
       combos: combosFor(state, id).map(({ skill, partner }) => ({ skill, partner })),
-      defending: false, turns: 0, phase: -1, stance: -1, charging: null, stolen: false,
+      defending: false,
+      turns: 0,
+      phase: -1,
+      stance: -1,
+      charging: null,
+      stolen: false,
     };
   });
   const count: Record<string, number> = {};
@@ -85,17 +119,42 @@ export function createBattle(state: GameState, enc: EncounterDef, seed: number):
     count[ref] = (count[ref] ?? 0) + 1;
     const dup = enc.enemies.filter((x) => x === ref).length > 1;
     units.push({
-      id: `e${i}`, ref, name: dup ? `${e.name} ${'ABCD'[count[ref] - 1]}` : e.name, side: 'enemy', stats: { ...e.stats },
-      hp: e.stats.hp, mp: 0, next: 0, status: {}, affinity: { ...e.affinity }, immune: e.immune ?? [], attackElement: 'none',
-      skills: [], combos: [], defending: false, turns: 0, phase: -1, stance: -1, charging: null, stolen: false,
+      id: `e${i}`,
+      ref,
+      name: dup ? `${e.name} ${'ABCD'[count[ref] - 1]}` : e.name,
+      side: 'enemy',
+      stats: { ...e.stats },
+      hp: e.stats.hp,
+      mp: 0,
+      next: 0,
+      status: {},
+      affinity: { ...e.affinity },
+      immune: e.immune ?? [],
+      attackElement: 'none',
+      skills: [],
+      combos: [],
+      defending: false,
+      turns: 0,
+      phase: -1,
+      stance: -1,
+      charging: null,
+      stolen: false,
     });
   });
   for (const u of units) u.next = (1000 / u.stats.spd) * (0.85 + rng.next() * 0.3);
   const items: Record<string, number> = {};
   for (const [id, n] of Object.entries(state.inventory)) if (ITEMS[id]?.use) items[id] = n;
   return {
-    encounter: enc.id, units, items, seed: rng.seed, canEscape: enc.canEscape ?? true, escapeTries: 0,
-    active: null, result: null, itemsUsed: {}, itemsGained: {},
+    encounter: enc.id,
+    units,
+    items,
+    seed: rng.seed,
+    canEscape: enc.canEscape ?? true,
+    escapeTries: 0,
+    active: null,
+    result: null,
+    itemsUsed: {},
+    itemsGained: {},
   };
 }
 
@@ -176,7 +235,14 @@ class Resolver {
   apply(t: Unit, s: StatusId, turns: number) {
     if (t.hp <= 0 || t.immune.includes(s)) return;
     // Opposites cancel instead of stacking.
-    const opposite: Partial<Record<StatusId, StatusId>> = { atkUp: 'atkDown', atkDown: 'atkUp', defUp: 'defDown', defDown: 'defUp', spdUp: 'spdDown', spdDown: 'spdUp' };
+    const opposite: Partial<Record<StatusId, StatusId>> = {
+      atkUp: 'atkDown',
+      atkDown: 'atkUp',
+      defUp: 'defDown',
+      defDown: 'defUp',
+      spdUp: 'spdDown',
+      spdDown: 'spdUp',
+    };
     const opp = opposite[s];
     if (opp && t.status[opp]) return this.clear(t, opp);
     t.status[s] = Math.max(t.status[s] ?? 0, turns);
@@ -209,13 +275,19 @@ class Resolver {
     const physical = sk.kind === 'physical';
     const el: Element = sk.element ?? (physical ? a.attackElement : 'none');
     const power =
-      (physical ? a.stats.atk * (a.status.atkUp ? 1.3 : 1) * (a.status.atkDown ? 0.7 : 1) * (a.status.burn ? 0.85 : 1)
+      (physical
+        ? a.stats.atk * (a.status.atkUp ? 1.3 : 1) * (a.status.atkDown ? 0.7 : 1) * (a.status.burn ? 0.85 : 1)
         : a.stats.mag * (a.status.magUp ? 1.3 : 1)) * sk.power;
-    const guard = (physical ? t.stats.def : t.stats.def * 0.45 + t.stats.mag * 0.45) * (t.status.defUp ? 1.45 : 1) * (t.status.defDown ? 0.65 : 1);
+    const guard =
+      (physical ? t.stats.def : t.stats.def * 0.45 + t.stats.mag * 0.45) *
+      (t.status.defUp ? 1.45 : 1) *
+      (t.status.defDown ? 0.65 : 1);
     const mult = t.affinity[el] ?? 1;
     const crit = physical && (!!a.status.stealth || this.rng.chance(a.stats.crit + (sk.critBonus ?? 0)));
-    const base = (power * power) / (power + guard) * 1.15;
-    let n = Math.round(base * Math.abs(mult) * (crit ? 1.6 : 1) * (t.defending ? 0.45 : 1) * (0.92 + this.rng.next() * 0.16));
+    const base = ((power * power) / (power + guard)) * 1.15;
+    let n = Math.round(
+      base * Math.abs(mult) * (crit ? 1.6 : 1) * (t.defending ? 0.45 : 1) * (0.92 + this.rng.next() * 0.16),
+    );
     if (mult === 0) return this.emit({ t: 'damage', target: t.id, amount: 0, hp: t.hp, hint: 'immune', element: el });
     n = Math.max(1, n);
     if (mult < 0) return this.heal(t, n);
@@ -229,12 +301,21 @@ class Resolver {
     const friends = alive(this.b, a.side);
     let targets: Unit[];
     switch (sk.target) {
-      case 'self': targets = [a]; break;
-      case 'allies': targets = friends; break;
-      case 'enemies': targets = foes; break;
-      case 'ally': targets = [this.b.units.find((u) => u.id === targetId && u.side === a.side && (u.hp > 0 || sk.revive)) ?? a]; break;
+      case 'self':
+        targets = [a];
+        break;
+      case 'allies':
+        targets = friends;
+        break;
+      case 'enemies':
+        targets = foes;
+        break;
+      case 'ally':
+        targets = [this.b.units.find((u) => u.id === targetId && u.side === a.side && (u.hp > 0 || sk.revive)) ?? a];
+        break;
       // A single-target attack may be aimed at anyone when confusion picks for you.
-      default: targets = [this.b.units.find((u) => u.id === targetId && u.hp > 0) ?? foes[0]].filter(Boolean);
+      default:
+        targets = [this.b.units.find((u) => u.id === targetId && u.hp > 0) ?? foes[0]].filter(Boolean);
     }
     if (!targets.length) return;
     this.emit({ t: 'act', unit: a.id, name: sk.name, skill: sk.id, targets: targets.map((t) => t.id), partner });
@@ -267,10 +348,11 @@ class Resolver {
         }
       }
       const landed = sk.kind === 'support' || this.lastLanded(t.id);
-      if (landed) for (const i of sk.inflict ?? []) {
-        if (t.hp > 0 && this.rng.chance(i.chance)) this.apply(t, i.status, i.turns);
-        else if (sk.kind === 'support' && t.hp > 0 && !t.status[i.status]) this.emit({ t: 'miss', target: t.id });
-      }
+      if (landed)
+        for (const i of sk.inflict ?? []) {
+          if (t.hp > 0 && this.rng.chance(i.chance)) this.apply(t, i.status, i.turns);
+          else if (sk.kind === 'support' && t.hp > 0 && !t.status[i.status]) this.emit({ t: 'miss', target: t.id });
+        }
       for (const g of sk.grant ?? []) this.apply(t, g.status, g.turns);
       if (sk.steal && t.side === 'enemy' && a.side === 'party') this.steal(t);
     }
@@ -377,7 +459,8 @@ class Resolver {
       return true;
     });
     const sk = options.length ? SKILLS[this.rng.weighted(options, (o) => o.weight).skill] : SKILLS.e_claw;
-    const target = sk.target === 'ally' ? friends.reduce((a, f) => (f.hp / f.stats.hp < a.hp / a.stats.hp ? f : a)) : this.aim(u);
+    const target =
+      sk.target === 'ally' ? friends.reduce((a, f) => (f.hp / f.stats.hp < a.hp / a.stats.hp ? f : a)) : this.aim(u);
     this.useSkill(u, sk, target?.id);
   }
 
@@ -398,7 +481,10 @@ class Resolver {
       this.emit({ t: 'turn', unit: u.id });
       const stuck = INCAPACITATED.find((s) => u.status[s]);
       if (stuck || (u.status.paralysis && this.rng.chance(0.35))) {
-        const why = { freeze: 'is frozen solid', sleep: 'is fast asleep', stun: 'is stunned' } as Record<string, string>;
+        const why = { freeze: 'is frozen solid', sleep: 'is fast asleep', stun: 'is stunned' } as Record<
+          string,
+          string
+        >;
         this.emit({ t: 'message', text: `${u.name} ${stuck ? why[stuck] : 'is paralysed and cannot move'}!` });
         this.endTurn(u);
       } else if (u.status.confusion && this.rng.chance(0.6)) {
@@ -441,7 +527,12 @@ export function validate(b: BattleState, action: Action): string | null {
   const u = b.active ? unit(b, b.active) : null;
   if (b.result || !u || u.side !== 'party') return 'Not your turn';
   if (action.type === 'skill') {
-    if (action.skill !== 'attack' && !u.skills.includes(action.skill) && !u.combos.some((c) => c.skill === action.skill)) return 'Unknown skill';
+    if (
+      action.skill !== 'attack' &&
+      !u.skills.includes(action.skill) &&
+      !u.combos.some((c) => c.skill === action.skill)
+    )
+      return 'Unknown skill';
     const sk = SKILLS[action.skill];
     if (sk.target === 'enemy') {
       const t = b.units.find((x) => x.id === action.target);
@@ -531,6 +622,8 @@ export function autoAction(b: BattleState): Action {
     const on = x.target === 'enemies' ? foes : [target];
     return on.reduce((n, f) => n + stat * x.power * (x.hits ?? 1) * (f.affinity[el] ?? 1), 0) / (x.delay ?? 1);
   };
-  const best = [SKILLS.attack, ...all.filter((x) => x.power > 0 && x.kind !== 'heal')].reduce((a, x) => (value(x) > value(a) ? x : a));
+  const best = [SKILLS.attack, ...all.filter((x) => x.power > 0 && x.kind !== 'heal')].reduce((a, x) =>
+    value(x) > value(a) ? x : a,
+  );
   return { type: 'skill', skill: best.id, target: target.id };
 }

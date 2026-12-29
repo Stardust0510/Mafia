@@ -9,10 +9,16 @@ describe('soundtrack', () => {
     const t = TRACKS[id];
     expect(t.lead).toHaveLength(t.chords.length);
     t.chords.forEach((c) => expect(chordTones(c)).toHaveLength(3));
-    t.lead.forEach((b, i) => expect(parseLead(b).reduce((n, x) => n + x.len, 0), `bar ${i + 1}`).toBe(16));
+    t.lead.forEach((b, i) =>
+      expect(
+        parseLead(b).reduce((n, x) => n + x.len, 0),
+        `bar ${i + 1}`,
+      ).toBe(16),
+    );
   });
   it('maps and encounters name real tracks', () => {
-    for (const m of Object.values(MAPS)) expect(TRACKS[m.music], m.id).toBeTruthy();
+    for (const m of Object.values(MAPS))
+      for (const t of [m.music, ...(m.zones ?? []).map((z) => z.music)]) if (t) expect(TRACKS[t], m.id).toBeTruthy();
     for (const e of Object.values(ENCOUNTERS)) if (e.music) expect(TRACKS[e.music], e.id).toBeTruthy();
   });
 });

@@ -11,14 +11,21 @@ export const ELEMENTS = ['fire', 'water', 'wind', 'earth', 'lightning', 'ice', '
 export type Element = (typeof ELEMENTS)[number] | 'none';
 
 export const AILMENTS = [
-  'poison', 'burn', 'freeze', 'paralysis', 'silence', 'sleep', 'confusion', 'blind', 'stun',
+  'poison',
+  'burn',
+  'freeze',
+  'paralysis',
+  'silence',
+  'sleep',
+  'confusion',
+  'blind',
+  'stun',
 ] as const;
 export const BOONS = ['atkUp', 'defUp', 'magUp', 'spdUp', 'regen', 'stealth', 'atkDown', 'defDown', 'spdDown'] as const;
 export type StatusId = (typeof AILMENTS)[number] | (typeof BOONS)[number];
 
 export type ClassId =
-  | 'warrior' | 'mage' | 'rogue' | 'paladin'
-  | 'ranger' | 'summoner' | 'bard' | 'darkKnight' | 'dragoon' | 'sage';
+  'warrior' | 'mage' | 'rogue' | 'paladin' | 'ranger' | 'summoner' | 'bard' | 'darkKnight' | 'dragoon' | 'sage';
 
 export type TargetKind = 'enemy' | 'enemies' | 'ally' | 'allies' | 'self';
 
@@ -85,7 +92,14 @@ export interface ItemDef {
   resist?: Partial<Record<Element, number>>;
   immune?: StatusId[];
   classes?: ClassId[];
-  use?: { hp?: number; mp?: number; hpPct?: number; revive?: number; cure?: StatusId[] | 'all'; grant?: { status: StatusId; turns: number }[] };
+  use?: {
+    hp?: number;
+    mp?: number;
+    hpPct?: number;
+    revive?: number;
+    cure?: StatusId[] | 'all';
+    grant?: { status: StatusId; turns: number }[];
+  };
 }
 
 export interface Look {
@@ -119,7 +133,11 @@ export interface EmployeeRecord {
   backstory: string | null;
   abilities: string[];
   specialSkill: string | null;
-  relationships: { with: string; kind: 'friendship' | 'respect' | 'rivalry' | 'mentorship' | 'trust' | 'disagreement' | 'loyalty'; note?: string }[];
+  relationships: {
+    with: string;
+    kind: 'friendship' | 'respect' | 'rivalry' | 'mentorship' | 'trust' | 'disagreement' | 'loyalty';
+    note?: string;
+  }[];
   recruitable: boolean;
   personalQuests: string[];
   /** Approved lines, spoken by this person when they are placed on a map. */
@@ -185,7 +203,13 @@ export interface QuestDef {
   prereq?: Cond;
   /** Completed in order; the quest finishes when the last one is met. */
   stages: { text: string; done: Cond }[];
-  rewards: { xp?: number; gold?: number; items?: Record<string, number>; rep?: Partial<Record<FactionId, number>>; rel?: Record<string, number> };
+  rewards: {
+    xp?: number;
+    gold?: number;
+    items?: Record<string, number>;
+    rep?: Partial<Record<FactionId, number>>;
+    rel?: Record<string, number>;
+  };
   /** Consequences beyond the reward. */
   onComplete?: Step[];
 }
@@ -206,7 +230,14 @@ export interface EnemyDef {
   /** Elemental stances rotated through every `stanceTurns` of the enemy's own turns. */
   stances?: { name: string; warn: string; affinity: Partial<Record<Element, number>> }[];
   stanceTurns?: number;
-  phases?: { below: number; warn: string; pattern: EnemyDef['pattern']; grant?: { status: StatusId; turns: number }[]; charge?: EnemyDef['charge']; useStances?: boolean }[];
+  phases?: {
+    below: number;
+    warn: string;
+    pattern: EnemyDef['pattern'];
+    grant?: { status: StatusId; turns: number }[];
+    charge?: EnemyDef['charge'];
+    useStances?: boolean;
+  }[];
   boss?: boolean;
   xp: number;
   gold: number;
@@ -234,6 +265,8 @@ export interface MapDef {
   theme: 'city' | 'office' | 'agency' | 'cozy' | 'basement' | 'ruin';
   music: string;
   outdoors?: boolean;
+  /** Named areas inside a map, with their own music. */
+  zones?: { x: number; y: number; w: number; h: number; name: string; music?: string }[];
   /** Darkness 0..1 drawn over the map, with a light around the party. */
   dark?: number;
   size?: [number, number];
@@ -244,9 +277,29 @@ export interface MapDef {
   structures?: { kind: string; x: number; y: number; w: number; h: number; label?: string }[];
   props?: PropDef[];
   npcs?: NpcDef[];
-  exits?: { x: number; y: number; w?: number; h?: number; to: string; tx: number; ty: number; dir: Dir; if?: Cond; locked?: Step[] }[];
+  exits?: {
+    x: number;
+    y: number;
+    w?: number;
+    h?: number;
+    to: string;
+    tx: number;
+    ty: number;
+    dir: Dir;
+    if?: Cond;
+    locked?: Step[];
+  }[];
   triggers?: { x: number; y: number; w?: number; h?: number; if?: Cond; once?: string; script: Step[] }[];
-  chests?: { id: string; x: number; y: number; item?: string; n?: number; gold?: number; hidden?: boolean; if?: Cond }[];
+  chests?: {
+    id: string;
+    x: number;
+    y: number;
+    item?: string;
+    n?: number;
+    gold?: number;
+    hidden?: boolean;
+    if?: Cond;
+  }[];
   encounters?: { x: number; y: number; w: number; h: number; rate: number; table: string[]; if?: Cond }[];
   /** Pushable blocks and the plates they hold down. All plates held sets the flag. */
   blocks?: { id: string; x: number; y: number }[];

@@ -45,7 +45,10 @@ export class Bot {
           this.session.dispatch({ type: 'battleDone' });
         } else this.session.dispatch({ type: 'battle', action: autoAction(v.battle!) });
       } else if (v.dialogue!.options.length) {
-        const o = [...this.prefer, 'exactly one person wide'].map((p) => v.dialogue!.options.find((x) => x.text.includes(p))).find(Boolean) ?? v.dialogue!.options[0];
+        const o =
+          [...this.prefer, 'exactly one person wide']
+            .map((p) => v.dialogue!.options.find((x) => x.text.includes(p)))
+            .find(Boolean) ?? v.dialogue!.options[0];
         this.session.dispatch({ type: 'choose', index: o.index });
       } else {
         this.said.push(v.dialogue!.text);
@@ -59,15 +62,22 @@ export class Bot {
   grow() {
     const s = this.state;
     for (const ch of Object.values(s.chars)) {
-      for (const n of CLASSES[ch.classId].tree) if (canLearn(ch, n.skill)) this.session.dispatch({ type: 'learn', skill: n.skill, on: ch.id });
+      for (const n of CLASSES[ch.classId].tree)
+        if (canLearn(ch, n.skill)) this.session.dispatch({ type: 'learn', skill: n.skill, on: ch.id });
       for (const id of Object.keys(s.inventory)) {
         const it = ITEMS[id];
         if (!canEquip(s, ch.id, id)) continue;
         const main = ['mage', 'sage', 'summoner', 'bard'].includes(ch.classId) ? 'mag' : 'atk';
-        const worth = (x: string | null) => (x ? (ITEMS[x].stats?.[main] ?? 0) * 2 + (ITEMS[x].stats?.def ?? 0) * 1.5 + (ITEMS[x].stats?.hp ?? 0) * 0.2 : -1);
-        if (worth(id) > worth(ch.equip[it.category as 'weapon'])) this.session.dispatch({ type: 'equip', item: id, on: ch.id });
+        const worth = (x: string | null) =>
+          x
+            ? (ITEMS[x].stats?.[main] ?? 0) * 2 + (ITEMS[x].stats?.def ?? 0) * 1.5 + (ITEMS[x].stats?.hp ?? 0) * 0.2
+            : -1;
+        if (worth(id) > worth(ch.equip[it.category as 'weapon']))
+          this.session.dispatch({ type: 'equip', item: id, on: ch.id });
       }
-      if (ch.hp < 40) for (const f of ['buuz', 'khuushuur', 'healingPotion', 'lunchBox']) this.session.dispatch({ type: 'useItem', item: f, on: ch.id });
+      if (ch.hp < 40)
+        for (const f of ['buuz', 'khuushuur', 'healingPotion', 'lunchBox'])
+          this.session.dispatch({ type: 'useItem', item: f, on: ch.id });
     }
   }
 
@@ -76,7 +86,9 @@ export class Bot {
     const s = this.state;
     const m = compileMap(s.map);
     const npcs = this.session.getView().npcs;
-    const seen = new Map<string, { prev: string | null; dir: Dir | null }>([[`${s.x},${s.y}`, { prev: null, dir: null }]]);
+    const seen = new Map<string, { prev: string | null; dir: Dir | null }>([
+      [`${s.x},${s.y}`, { prev: null, dir: null }],
+    ]);
     const queue: [number, number][] = [[s.x, s.y]];
     while (queue.length) {
       const [x, y] = queue.shift()!;
@@ -112,7 +124,10 @@ export class Bot {
   /** Walk next to a tile (or across a counter from it), face it and interact. */
   use(tx: number, ty: number) {
     // Markers and buried chests are used by standing on them.
-    if (!isBlocked(this.state, compileMap(this.state.map), tx, ty) && !this.session.getView().npcs.some((n) => n.x === tx && n.y === ty)) {
+    if (
+      !isBlocked(this.state, compileMap(this.state.map), tx, ty) &&
+      !this.session.getView().npcs.some((n) => n.x === tx && n.y === ty)
+    ) {
       const exit = (compileMap(this.state.map).def.exits ?? []).some((e) => inRect(tx, ty, e));
       if (!exit) {
         this.go(tx, ty);
@@ -159,5 +174,8 @@ export class Bot {
     for (let i = 0; i < n; i++) this.session.dispatch({ type: 'buy', item });
   }
 
-  describe = () => Object.keys(this.state.chars).map((c) => `${charName(this.state, c)} L${this.state.chars[c].level}`).join(', ');
+  describe = () =>
+    Object.keys(this.state.chars)
+      .map((c) => `${charName(this.state, c)} L${this.state.chars[c].level}`)
+      .join(', ');
 }
